@@ -39,7 +39,7 @@ The corner opens a list of places to go. "Summary" on the first screen goes stra
 
 The ground (10, 30 and 140 m around the fire, 250 m for California), what grows on it, roads, buildings, stations, the official cameras at their real sites, traffic on each road, where people live, and the fires of 2026. What each camera sees, every driving time, every walking time and every moment the fire reaches a house or the road is worked out on that ground by the scripts in `tools/`. Nothing is typed in by hand.
 
-The fire, the driver and his week are imagined. CAL FIRE took no part. The spread model is a simple one, with nobody fighting the fire. It is an illustration, never a forecast. What is assumed is listed on the last screen.
+The fire, the driver, his week and the people out in these hills that afternoon are imagined. There is one car every 2 km, the pace counted west of the observatory; to the east nobody counts. CAL FIRE took no part. The spread model is a simple one, with nobody fighting the fire. It is an illustration, never a forecast. What is assumed is listed on the last screen.
 
 ## Files
 

@@ -98,6 +98,7 @@ CH=20.1168;gr=float((cov[mask]==30).mean());rate=(24*gr+15*(1-gr))*CH;e60=edge(T
 # ---- ground covered in the first minutes: the mountain camera alone, then everyone
 def km(k): return p[int(np.argmin(abs(L-k)))]
 many=[(km(k),1.5,None) for k in np.arange(.8,29,2)]+[(o,u,a) for _,o,u,a,_ in EYES]+[((-121.7172,37.3320),2,None),((-121.7056,37.38),2,None),((-121.645,37.397),2,None),(SENS,2,None),((-121.57,37.31),0,2600)]
+json.dump([[float(o[0]),float(o[1]),float(q if q else val(g,*o)+u)] for o,u,q in many],open(w('eyes.json'),'w'))
 if not os.path.exists(w('need_all.npy')) or '--all' in os.sys.argv:
     m_=None
     for o,u,a in many: h,D=need(*o,up=u,alt=a,K=380);h=h+D*.01+10;m_=h if m_ is None else np.minimum(m_,h)
