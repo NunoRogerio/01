@@ -1,17 +1,17 @@
+"""Elevation at three scales, from the AWS Terrain Tiles (USGS 3DEP here)."""
 from geo import *
-z=13
-x0,x1=int(tx(W,z)),int(tx(E,z));y0,y1=int(ty(N,z)),int(ty(S,z))
-im=np.zeros(((y1-y0+1)*256,(x1-x0+1)*256))
-for x in range(x0,x1+1):
-  for y in range(y0,y1+1):
-    a=np.asarray(Image.open(get(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',f'c/t{z}_{x}_{y}.png')).convert('RGB')).astype(float)
-    im[(y-y0)*256:(y-y0+1)*256,(x-x0)*256:(x-x0+1)*256]=a[...,0]*256+a[...,1]+a[...,2]/256-32768
-n=501 # 30m grid, 15 km square
 import scipy.ndimage as nd
-lonk=111320*math.cos(math.radians((N+S)/2)); w=(E-W)*lonk; h=(N-S)*110990
-print('km',w/1000,h/1000)
-n_x=int(w/30)+1;n_y=int(h/30)+1
-lon=np.linspace(W,E,n_x);lat=np.linspace(N,S,n_y)
-px=np.array([(tx(l,z)-x0)*256-.5 for l in lon]);py=np.array([(ty(l,z)-y0)*256-.5 for l in lat])
-g=nd.map_coordinates(im,np.meshgrid(py,px,indexing='ij'),order=1)
-np.save('dem.npy',g);print(g.shape,g.min(),g.max())
+from concurrent.futures import ThreadPoolExecutor
+def grid(b,step,z,name):
+    (x0,x1),(y0,y1)=(int(tx(b[0],z)),int(tx(b[1],z))),(int(ty(b[3],z)),int(ty(b[2],z)))
+    im=np.zeros(((y1-y0+1)*256,(x1-x0+1)*256));J=[(x,y) for x in range(x0,x1+1) for y in range(y0,y1+1)]
+    def one(a):
+        x,y=a;return a,np.asarray(Image.open(io.BytesIO(get(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',f't{z}_{x}_{y}.png'))).convert('RGB')).astype(float)
+    with ThreadPoolExecutor(8) as ex:
+        for (x,y),a in ex.map(one,J): im[(y-y0)*256:(y-y0+1)*256,(x-x0)*256:(x-x0+1)*256]=a[...,0]*256+a[...,1]+a[...,2]/256-32768
+    nx=int((b[1]-b[0])*LON/step)+1;ny=int((b[3]-b[2])*LAT/step)+1
+    px=(np.array([tx(l,z) for l in np.linspace(b[0],b[1],nx)])-x0)*256-.5;py=(np.array([ty(l,z) for l in np.linspace(b[3],b[2],ny)])-y0)*256-.5
+    sm=max(0,step/(156543*math.cos(math.radians(37.35))/2**z)*.35);g=nd.map_coordinates(nd.gaussian_filter(im,sm) if sm>.6 else im,np.meshgrid(py,px,indexing='ij'),order=1,mode='nearest')
+    np.save(w(name),g);print(name,g.shape,round(g.min()),round(g.max()),len(J),'tiles')
+if __name__=='__main__':
+    grid((W,E,S,N),30,13,'dem.npy');grid((NW,NE,NS,NN),10,14,'near.npy');grid((FW,FE,FS,FN),143,11,'far.npy');grid((FW,FE,FS,FN),71.5,12,'fine.npy')   # the last one only for its shadows

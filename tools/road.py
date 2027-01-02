@@ -1,44 +1,37 @@
-from los import *
-roads,bld,water,places=pickle.load(open('osm.pkl','rb'))
-segs=[a[4] for a in roads if a[0]=='transportation' and a[1]=='secondary']
-# graph on rounded points
-import heapq
-k=lambda p:(round(p[0],5),round(p[1],5))
-G={}
-def dist(a,b): return math.hypot((a[0]-b[0])*111320*math.cos(math.radians(37.35)),(a[1]-b[1])*110990)
-pts=[]
-for s in segs:
-    for a,b in zip(s,s[1:]):
-        a,b=k(a),k(b);d=dist(a,b);G.setdefault(a,{})[b]=d;G.setdefault(b,{})[a]=d
-V=list(G)
-# stitch tile gaps
-arr=np.array(V);mx=arr*[111320*math.cos(math.radians(37.35)),110990]
+"""Highway 130 across the hills, as one line: Mount Hamilton Road and San Antonio Valley Road."""
+from geo import *
+import pickle,heapq
 from scipy.spatial import cKDTree
-T=cKDTree(mx)
-for a,b in T.query_pairs(45): 
-    d=float(np.hypot(*(mx[a]-mx[b])));G[V[a]].setdefault(V[b],d*1.3);G[V[b]].setdefault(V[a],d*1.3)
-def near(lon,lat): return V[T.query([lon*111320*math.cos(math.radians(37.35)),lat*110990])[1]]
-def path(a,b):
-    D={a:0};P={};h=[(0,a)]
+from net import tiles,ll,dist
+k=lambda p:(round(p[0],5),round(p[1],5))
+def main():
+    z=14;segs=[];bld=[]
+    for (x,y),t in tiles((W,E,S,N),z):
+        for f in t.get('transportation',{'features':[]})['features']:
+            g=f['geometry'];c=g['coordinates']
+            if f['properties'].get('class')=='secondary' and g['type'] in('LineString','MultiLineString'):
+                for q in ([c] if g['type']=='LineString' else c): segs.append([ll(x,y,z,p,t['transportation']['extent']) for p in q])
+        for f in t.get('building',{'features':[]})['features']:
+            g=f['geometry'];c=g['coordinates']
+            for q in ([c] if g['type']=='Polygon' else c if g['type']=='MultiPolygon' else []):
+                r=q[0];bld.append(ll(x,y,z,(sum(a[0] for a in r)/len(r),sum(a[1] for a in r)/len(r)),t['building']['extent']))
+    G={}
+    for s in segs:
+        for a,b in zip(s,s[1:]): a,b=k(a),k(b);d=dist(a,b);G.setdefault(a,{})[b]=d;G.setdefault(b,{})[a]=d
+    V=list(G);M=np.array(V)*[LON,LAT];T=cKDTree(M)
+    for a,b in T.query_pairs(45): d=float(np.hypot(*(M[a]-M[b])))*1.3;G[V[a]].setdefault(V[b],d);G[V[b]].setdefault(V[a],d)
+    near=lambda lo,la:V[T.query([lo*LON,la*LAT])[1]]
+    a,b=near(-121.7395,37.3606),near(-121.5555,37.36);D={a:0};P={};h=[(0,a)]
     while h:
         d,u=heapq.heappop(h)
         if u==b:break
         if d>D[u]:continue
-        for v,w in G[u].items():
-            if d+w<D.get(v,1e18):D[v]=d+w;P[v]=u;heapq.heappush(h,(d+w,v))
+        for v,w_ in G[u].items():
+            if d+w_<D.get(v,1e18):D[v]=d+w_;P[v]=u;heapq.heappush(h,(d+w_,v))
     r=[b]
     while r[-1]!=a:r.append(P[r[-1]])
-    return r[::-1]
-if __name__=='__main__':
-    p=path(near(-121.7395,37.3606),near(-121.5555,37.36))
-    L=np.cumsum([0]+[dist(a,b) for a,b in zip(p,p[1:])])
-    print(len(p),L[-1])
-    pickle.dump((p,L),open('sr130.pkl','wb'))
-    st=near(-121.66915,37.32257);ks=min(range(len(p)),key=lambda q:dist(p[q],(-121.66915,37.32257)));print('station at km',L[ks]/1000,dist(p[ks],(-121.66915,37.32257)))
-    nl=np.load('need_lick.npy')
-    for q in range(len(p)):
-        i,j=ij(*p[q])
-        if j>395 and q%12==0: print(q,int(i),int(j),round(L[q]/1000,1),'alt',int(g[int(i),int(j)]),'need',int(nl[min(int(i),499),min(int(j),501)]))
-    print('bld near');b=np.load('bld.npy')
-    for i,j in np.argwhere(b>0):
-        if j>380: print(i,j,int(g[i,j]),int(nl[i,j]),int(b[i,j]))
+    p=r[::-1];L=np.cumsum([0]+[dist(a,b) for a,b in zip(p,p[1:])])
+    u={}
+    for q in bld: u[(round(q[0],4),round(q[1],4))]=(round(q[0],5),round(q[1],5))   # one building can sit on two tiles
+    pickle.dump((p,L),open(w('road.pkl'),'wb'));pickle.dump(sorted(u.values()),open(w('bld.pkl'),'wb'));print(len(p),'points',round(L[-1]/1000,1),'km',len(u),'buildings')
+if __name__=='__main__': main()

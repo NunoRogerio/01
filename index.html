@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lookout</title>
-<meta name="claude:search" content="Interactive wildfire story told by scrolling over real 3D terrain behind Mount Hamilton, California. Cars, phones and planes spot smoke, a dispatcher decides, and a crew gets a wind warning. Tap to see the view from each observer. English and Portuguese. Golden hills, blue shadow, a scrollytelling explainer.">
-<meta name="description" content="A fire story told from every eye that could have seen it.">
+<meta name="claude:search" content="Interactive wildfire story told by scrolling over real 3D terrain behind Mount Hamilton, California. Shows Lookout, a feature hidden inside phone, car, drone and plane cameras that spots smoke, the data center where a person approves the alarm, and what firefighters get: stations, crew size, evacuation and backup plans. English and Portuguese. Golden hills, a scrollytelling explainer.">
+<meta name="description" content="One wildfire, told from every camera that could have seen it.">
 <meta name="theme-color" content="#DDE4E9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151B21" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,21 +16,23 @@
 <canvas id="ov" aria-hidden="true"></canvas>
 <div id="veil" aria-hidden="true"></div>
 <header id="top">
-  <div id="clock" aria-live="off"><b id="ck"></b><span id="cs"></span></div>
-  <button id="lang" class="round" type="button"></button>
+  <div><div id="name" class="glass on">Lookout</div><div id="clock" class="glass"><b></b><span></span></div></div>
+  <button id="lang" class="round glass" type="button"></button>
 </header>
 <main id="story" tabindex="0"></main>
-<section id="eye" hidden>
-  <div class="foot"><p><b id="et"></b><span id="es"></span></p><button class="round" id="ex" type="button"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="cap" aria-hidden="true"></div>
+<section id="eye" class="bar" hidden>
+  <p class="glass"><b></b><span></span></p>
+  <button class="round glass x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </section>
-<section id="free" hidden>
-  <div class="foot col">
-    <div id="fw" class="chips"></div>
-    <div class="line"><input id="tm" type="range" min="0" max="75" step="0.1"><button class="round" id="fx" type="button"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  </div>
+<section id="free" class="bar" hidden>
+  <div class="chips"></div>
+  <input type="range" min="0" max="110" step="0.1">
+  <button class="round glass x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </section>
-<script src="data.js"></script>
+<script src="facts.js"></script>
 <script src="copy.js"></script>
-<script src="app.js"></script>
+<script src="world.js"></script>
+<script src="story.js"></script>
 </body>
 </html>
