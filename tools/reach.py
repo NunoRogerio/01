@@ -5,6 +5,7 @@ Satellites are the same in both, a few passes a day, so they are left out of bot
 An official camera is an alarm by itself: it stands still and a person can turn it. Anybody else's needs a second one that agrees. California is counted in alarms."""
 from wide import *
 from cams import sites,RE
+import sys
 import numba as nb
 RISE=20.;PHOTO=1/960/6*.9       # one photo or video a day each, in 16 waking hours, one chance in six of facing the smoke, nine people in ten with a smartphone
 CAR=.001                        # share of a day's traffic that passes in one daytime minute
@@ -75,8 +76,11 @@ def run(b,z,tree,aadt,pop,st,so,cap=30,R=12000.,win=None,eyes=1.):
     go=lambda share:everyone(O,z,A,Q,P,so,st,dxs,dy,float(cap),R,T0,win,share,eyes);return T0,go(1.),go(.01),C      # today, everyone, one car and phone in a hundred
 def fires(y=2026): return [(f['x'],f['la'],f) for f in json.load(open(os.path.join(WORLD,'ca_fires.json'))) if f['y']==y]
 def at(T,b,p): j=int((b[3]-p[1])/(b[3]-b[2])*T.shape[0]);i=int((p[0]-b[0])/(b[1]-b[0])*T.shape[1]);return float(T[min(max(j,0),T.shape[0]-1),min(max(i,0),T.shape[1]-1)])
+def first(b,z,tree,aadt,pop,st=2,so=2,cap=30.,R=12000.):      # the first person with the smoke in sight, whatever they carry and with no official camera: who would dial, some minutes later
+    ny,nx=z.shape;O,z,C,A,Q,P,dxs,dy=setup(b,z,tree,aadt,pop,so);return everyone(O,z,A,Q,P,so,st,dxs,dy,cap,R,np.full((ny//st,nx//st),cap,np.float32),(0,nx//st,0,ny//st),1.,1.)
 if __name__=='__main__':
     import time;t=time.time();b=(CW,CE,CS,CN);z=np.load(w('world/cz.npy'));z=np.where(z<-90,-9999,z).astype(np.float32);c=np.load(w('world/ccov.npz'));z=np.where((z<0)&(c['water']>127),0,z)
+    if 'first' in sys.argv: np.save(w('world/reach1.npy'),first(b,z,c['tr']/255.,np.load(w('world/caadt.npy')),np.load(w('world/cpop.npy'))));sys.exit()
     T0,T1,T3,C=run(b,z,c['tr']/255.,np.load(w('world/caadt.npy')),np.load(w('world/cpop.npy')),2,2,eyes=2.);np.savez_compressed(w('world/cT.npz'),T0=T0,T1=T1,T3=T3);print('cameras',len(C),'done in',round(time.time()-t),'s')
     F=fires();a=np.array([[at(T,b,f) for T in(T0,T3,T1)] for f in F])
     for m in(3,5,10,15,20): print(m,'min:',[round(float((a[:,k]<=m).mean()*100),1) for k in range(3)],'% of',len(F),'fires of 2026')

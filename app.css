@@ -50,13 +50,32 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #nav .x{margin:8px 16px 0 auto;background:var(--btn);color:var(--btnt)}
 
 /* the words: one screen each, over the land; they dissolve as they leave */
-#story{touch-action:pan-y pinch-zoom;position:fixed;inset:0;overflow:hidden scroll;overscroll-behavior:contain;outline:0;scrollbar-width:none;transition:opacity .4s var(--ease)}
+#story{scroll-snap-type:y mandatory;touch-action:pan-y pinch-zoom;position:fixed;inset:0;overflow:hidden scroll;overscroll-behavior:contain;outline:0;scrollbar-width:none;transition:opacity .4s var(--ease)}
 #hand{position:fixed;z-index:1;touch-action:none;cursor:grab}
 #hand:active{cursor:grabbing}
 /* what the colours of the land mean: always the same object, in the same place, just above the words */
 #key{position:fixed;z-index:1;left:0;top:0;pointer-events:none;font-size:13px;line-height:20px;color:var(--ink);font-weight:500}
 #key>div{position:absolute;left:16px;bottom:0;display:grid;grid-template-columns:auto auto;gap:4px 16px;white-space:nowrap;opacity:0;transition:opacity .3s var(--ease)}
 #key>.on{opacity:1}
+/* one gesture, one step: the scroll always rests on one of these */
+.sc{position:relative}
+.stop{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;scroll-snap-stop:always;pointer-events:none}
+.sc.tall{scroll-snap-align:start}
+/* where we are: a line for each chapter, filled a step at a time */
+#bar{position:fixed;z-index:3;left:16px;right:16px;top:calc(4px + var(--st));display:flex;gap:4px;height:4px;pointer-events:none;transition:opacity .25s var(--ease)}
+#bar i{border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--ink) 24%,transparent)}
+#bar b{display:block;height:100%;border-radius:2px;background:var(--ink);transform:scaleX(0);transform-origin:left}
+.cut #gl,.cut #ov,.cut #props,.cut #story{opacity:0!important;transition:opacity .2s var(--ease)!important}
+/* the things that carry a camera */
+#props{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#props img{position:absolute;left:0;top:0;max-width:none;will-change:transform,opacity}
+#cast0{position:fixed;inset:0;pointer-events:none}
+#cast0>div{position:absolute;overflow:hidden;border-radius:16px}
+#cast0 img{position:absolute;max-width:none}
+#cast0 i{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--seen);border:2px solid #F6F8F9}
+#cast0 i::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--seen);animation:look 2.4s var(--ease) infinite}
+@keyframes look{from{transform:scale(1);opacity:.9}to{transform:scale(2.6);opacity:0}}
+.in .alt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #key span{display:flex;align-items:center;gap:8px;grid-area:var(--g);transition:opacity .5s var(--ease)}
 #key span.off{opacity:0}
 #key i{width:16px;height:16px;border-radius:4px;background:var(--c)}
@@ -132,17 +151,6 @@ button.push:active{opacity:.8;scale:.98}
 .msg dd{text-align:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* a year of fires: what the cameras saw above the line, what CAL FIRE got below it */
-.tally{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;font-size:16px;line-height:20px;color:var(--ink2)}
-.tally strong{display:block;font-size:32px;line-height:40px;letter-spacing:-.02em}
-.tally span{display:flex;align-items:center;gap:8px}
-.tally span::before{content:"";flex:none;width:4px;height:12px;border-radius:2px;background:var(--seen)}
-.tally div+div span::before{width:8px;height:8px;border-radius:50%;background:var(--alarm)}
-.skyline{height:112px;margin-top:16px;touch-action:pan-y;cursor:pointer}
-.skyline canvas{position:static;display:block}
-.one{display:flex;gap:8px;font-size:16px;line-height:20px;margin-top:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.one span:last-child{margin-left:auto}
-
-/* one fire growing, and the two moments an engine reaches it */
 .race{--t:0%;margin-top:16px;padding:8px 8px 24px 8px}
 .race>div{position:relative;height:88px}
 .race svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke-width:6;color:var(--line)}
@@ -242,7 +250,6 @@ input::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(
   .in{padding-bottom:calc(24px + var(--sb))}.rows li{padding:8px 16px}.acts,.choose{margin-top:16px}
 }
 @media (max-height:640px) and (max-width:899px){
-  .skyline{height:80px}.tally{margin-top:8px}.skyline{margin-top:8px}
   html,body{font-size:16px;line-height:22px}h1{font-size:32px;line-height:36px}h2{font-size:22px;line-height:28px}.rows strong,.sent strong{font-size:16px;line-height:20px}
 }
 @media (min-width:600px) and (max-height:560px){
@@ -251,6 +258,84 @@ input::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(
   .in{padding:16px 0 16px calc(16px + env(safe-area-inset-left,0px))}
   #here{visibility:hidden}
   .race{display:none}.table div{padding:4px 0}
+  .time{margin-top:8px}.rail span{gap:30px}.rail span b{height:24px}.in .table.three>div{padding:1px 0}.in .colm .cols{height:96px}.in .colm .small,.in .months .small{line-height:16px}
   .rows li{padding:4px 16px}.sub{margin:8px 0 4px}.bars{gap:4px}.gap,.rows,.seg,.sent,.push{margin-top:8px}.sent{padding:8px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before{transition-duration:.01ms!important}}
+
+/* a year to move through: play and pause, twelve months, and a knob that a finger can take */
+.time{display:grid;grid-template-columns:48px 1fr;gap:16px;align-items:end;margin-top:16px}
+.time .round{background:var(--sec);margin-bottom:8px}
+.table.three .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:color-mix(in srgb,var(--fire) 45%,transparent)}
+.table.three .sw.w{background:var(--fire)}
+.time .round svg{grid-area:1/1;transition:opacity .3s var(--ease),scale .3s var(--ease)}
+.time .on .pl,.time .round:not(.on) .pa{opacity:0;scale:.5}
+.rail{position:relative;display:flex;padding:0 8px;min-height:56px;align-items:end;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.rail span{flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:32px}
+.rail span:nth-of-type(13){flex:0 0 40px}
+.rail u{text-decoration:none;font-size:13px;line-height:16px;font-weight:600;color:var(--ink2);transition:color .25s var(--ease)}
+.rail .on u{color:var(--ink)}
+.rail span b{position:relative;width:50%;height:40px}
+.rail span b i{position:absolute;left:0;right:0;bottom:0;min-height:2px;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--fire) 45%,transparent)}
+.rail span b i.w{background:var(--fire)}
+.rail em{position:absolute;left:0;right:0;bottom:30px;height:4px;border-radius:2px;background:var(--sec);overflow:hidden}
+.rail em i{position:absolute;inset:0;background:var(--btn);transform-origin:0 0}
+.rail .knob{position:absolute;left:-16px;bottom:22px;width:32px;height:20px;border-radius:10px;background:var(--btn);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.table.three>div{grid-template-columns:minmax(0,1.25fr) repeat(3,minmax(0,1fr))}
+.table.three{font-size:16px;line-height:20px}
+.table.three b{font-size:13px;line-height:16px}
+/* the minutes: one hour of this fire, then columns of real ones, then the goal */
+.min{margin-top:16px}
+.hour>div{position:relative;height:8px;margin:64px 0 56px;border-radius:4px;background:var(--sec)}
+.hour>div>i{display:block;height:100%;border-radius:4px;background:var(--fire)}
+.hour span{position:absolute;top:-4px;translate:-50% 0;font-size:13px;line-height:16px;text-align:center;color:var(--ink2);white-space:nowrap;padding-top:24px}
+.hour span::before{content:"";position:absolute;top:0;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--surface);border:4px solid var(--ink2)}
+.hour span.with::before{border-color:var(--civil)}
+.hour span.mark{padding:0 0 20px;top:auto;bottom:-4px;color:var(--ink)}
+.hour span.mark::before{top:auto;bottom:-4px;width:2px;height:24px;margin-left:-1px;border:0;border-radius:1px;background:var(--ink)}
+.hour b{display:block;font-size:18px;line-height:20px}
+.cols{display:flex;gap:8px;height:136px;margin-top:8px}
+.cols>div{flex:1 1 0;min-width:0;display:grid;grid-template-rows:1fr 24px;transition:flex-grow .5s var(--ease),margin .5s var(--ease),opacity .4s var(--ease)}
+.cols>.none{flex-grow:0;margin-left:-8px;opacity:0}
+.cols span{position:relative;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line)}
+.cols span>i{position:relative;flex:1 1 0;min-width:0;height:0;border-radius:4px 4px 0 0;background:var(--ink2);transition:height .7s var(--ease),flex-grow .5s var(--ease),opacity .4s var(--ease)}
+.cols i.b{background:var(--fire)}
+.colm:not(.two) i.b{flex-grow:0;opacity:0}
+.cols i b{font-style:normal;position:absolute;left:50%;bottom:100%;translate:-50% 0;font-size:13px;line-height:20px;white-space:nowrap}
+.cols em{font-style:normal;font-size:13px;line-height:24px;text-align:center;color:var(--ink2);white-space:nowrap}
+.ab{display:flex;gap:16px;margin-top:4px;transition:opacity .4s var(--ease)}
+.ab span{display:flex;align-items:center;gap:8px;font-size:13px;line-height:20px}
+.ab i{width:12px;height:12px;border-radius:4px;background:var(--ink2)}
+.ab i.b{background:var(--fire)}
+.colm:not(.two) .ab{opacity:0}
+.colm>.small,.goal>.small,.hour>.small{font-size:13px;line-height:20px}
+.goal .bars+.small{margin-top:16px}
+[data-seg=part] button,[data-seg=tier] button{font-size:16px}
+[data-seg=tier] button i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:4px;background:#EDC24C}
+[data-seg=tier] button .l1,.risk .l1{background:#ED8533}
+[data-seg=tier] button .l2{background:#CC331A}
+.table.three>div{padding:5px 0}
+.risk{display:grid;grid-template-columns:16px 1fr;gap:12px;align-items:start}
+.risk i{width:16px;height:16px;margin-top:4px;border-radius:4px}
+.risk strong,.risk span{display:block}
+.risk strong{font-size:18px;line-height:24px}
+.risk span{font-size:16px;line-height:20px}
+.risk+.hero{margin-top:16px}
+/* where the minutes go: nobody knows, roll out, drive */
+.phase{margin-top:16px}
+.phase p{display:flex;justify-content:space-between;font-size:16px;line-height:24px}
+.phase div>p b{font-size:18px}
+.phase div>div{position:relative;display:flex;gap:2px;height:48px;margin:4px 0 16px}
+.phase i{flex:none;width:calc(var(--w) - 2px);min-width:6px;overflow:hidden;display:grid;align-content:center;padding:0 8px;border-radius:8px;font-style:normal;white-space:nowrap;background:var(--sec);color:var(--ink);transition:width .9s var(--ease),opacity .5s var(--ease)}
+.phase i span{font-size:13px;line-height:16px}
+.phase i b{font-size:16px;line-height:20px}
+.phase .un{background:var(--fire);color:var(--btnt)}
+.phase .un b{color:inherit}
+.phase .al{background:var(--civil);padding:0;width:calc(var(--w0) - 2px)}
+.phase .won{position:absolute;top:0;bottom:0;right:0;background:none;box-shadow:inset 0 0 0 2px var(--civil);opacity:0}
+.phase .won span{color:var(--ink2)}
+.phase .with,.phase>.small{opacity:0;transition:opacity .5s var(--ease)}
+.phase>.small{margin-top:-12px;font-size:13px;line-height:20px}
+.phase.two .with,.phase.two>.small{opacity:1}
+.phase.two .al{width:calc(var(--w) - 2px);transition-delay:.5s}
+.phase.two .won{opacity:1;transition-delay:1s}

@@ -12,32 +12,35 @@ Open `index.html` from any web server. No build step, no dependencies, no keys.
 
 1. Everyone is a lookout
 2. You never have to open it: nine ordinary cameras, from orbit down to a trail
-3. A fire starts
-4. What the official cameras could see within three minutes
-5. What every camera could see
-6. A car sees it first. What leaves the car
-7. A second camera makes it a place, and an alarm
-8. **Any brand, the same message**: pick a camera, and only the values change
-9. Data center: joins, rules out, measures. One alarm leaves
-10. CAL FIRE approves the alarm, at the dispatch center. You decide
-11. Which stations, how many people
-12. Two evacuation plans, approved in advance
-13. The engine rolls, a satellite sizes the fire on the way
-14. The direct way in
-15. The gust, eight minutes away
-16. Nobody walks down
-17. The evacuation order
-18. The wind turns
-19. **The same fire, twice**: response time today and with Lookout
-20. **The driver finds out**: one notification that evening
-21. **The driver's app**: minutes given to firefighters, what his detection set in motion, his three cameras of three brands, the land he watched and the real fires that began on it
-22. **One network**: the real land, today's cameras against everyone's, data running to the data center, the alarm to CAL FIRE, stations assigned and sent
-23. **A year of fires**: the 111 CAL FIRE logged on this map in 2026, in order. Some 90,200 detections in the first ten minutes of each, and 111 alarms. A finger on the chart picks a fire
-24. **California**: every real fire of 2026, and how many of each 100 would have an alarm within five minutes: 26 today, 60 if one brand joins (one car and phone in every 100), 93 if all do
-25. **The planet**: a year of real fires, who lives near them, and the satellites for where nobody does
-26. Rules of the network, what is true, imagined and assumed, and what to ask a firefighter
+3. **It warns before there is a fire**: the risk of a real day, 3 August 2026, and what each level sends to people
+4. A fire starts
+5. What the official cameras could see within three minutes
+6. What every camera could see
+7. A car sees it first: the car, where its camera sits, what it sees and what leaves it
+8. A second camera, on a rider's helmet, makes it a place and an alarm
+9. Any brand, the same message: seven objects, each with its camera, and only the values change
+10. Data center: joins, rules out, measures. One alarm leaves
+11. CAL FIRE approves the alarm, at the dispatch center. You decide
+12. Which stations, how many people
+13. Two evacuation plans, approved in advance
+14. The engine rolls, a satellite sizes the fire on the way
+15. The direct way in
+16. The gust, eight minutes away
+17. Nobody walks down
+18. The evacuation order
+19. The wind turns
+20. The driver finds out: one notification that evening
+21. The driver's app: minutes given to firefighters, what his detection set in motion, his cameras, the land he watched
+22. **The minutes nobody knows about**: a typical fire from the first flame to the first engine. Lookout only changes the first part
+23. The same fire, twice: response time today and with Lookout
+24. **The first minutes decide the size**: this fire minute by minute, then 11,433 fires in California by their size when found, 148,697 in Portugal by how long the first crew took, and the state's own goal
+25. One network: today's cameras against everyone's, candidates running to the data center, the alarm to CAL FIRE, stations assigned and sent
+26. No ignition unknown: every real fire of 2026 in California, and how many of each 100 would be known within five minutes: 26 today, 60 if one brand joins, 93 if all do
+27. **2026, month by month**: fires, land burned, first engine, buildings, lives and cost, today and with Lookout
+28. The planet: a year of real fires, who lives near them, and the satellites for where nobody does. It turns under a finger
+29. Rules of the network, what is true, imagined and assumed, and what to ask a firefighter
 
-The corner opens a list of places to go. "Summary" on the first screen goes straight to 22.
+One swipe is one step, 52 in all. The line at the top has one part for each chapter. The corner opens a list of places to go. "Summary" on the first screen goes straight to 22.
 
 ## What is real
 
@@ -52,16 +55,31 @@ The fire, the driver, his week and the people out in these hills that afternoon 
 - `world.js` the ground, light, fire and smoke (WebGL 2)
 - `wide.js` California and the globe, in the same space and unit as `world.js`: one camera goes from a hillside to the planet
 - `app.css` one page colour, one ink, one glass
+- `things.js` the objects that carry a camera, as pictures, with the place of the lens in each, made by `tools/objects.py` and `tools/things.py`
+- `year.js` the months of 2026, the first minutes and the risk map, made by `tools/months.py`
 - `facts.js` numbers the story says, made by `tools/story.py`, `tools/region.py`, `tools/year.py` and `tools/planet.py`
 - `ground.js` elevation, light, land cover, lines of sight and the fire, made by `tools/export.py`
 - `earth.js` the region, California and the globe, made by `tools/planet.py`
 
 ## Rebuilding the data
 
-    pip install numpy scipy pillow scikit-image mapbox-vector-tile numba shapely tifffile imagecodecs h5py
+    pip install numpy scipy pillow scikit-image mapbox-vector-tile numba shapely tifffile imagecodecs h5py orjson
     sh tools/run.sh
 
-Downloads public data into `work/` (not in git). About 15 minutes the first time.
+Downloads public data into `work/` (not in git). About 40 minutes the first time. The objects need Blender (`pip install bpy`, in an environment of its own): `python tools/objects.py`, then `python3 tools/things.py`.
+
+## The estimates of 2026
+
+Each real fire of 2026 is run again with the alarm it would have had.
+
+- **Today's alarm** is the first official camera that could see smoke, or a call seven minutes after anybody could. Seven is the value at which cameras win as often as the state says they do, a little over half the time.
+- **Lookout's alarm** is two cameras of anybody, or one official camera.
+- **The drive** is the distance to the nearest station, 35% longer by road, at 45 and then 60 km/h, after three minutes to roll out.
+- **The size** follows from how often fires outgrow 4, 40 and 400 ha as minutes pass, measured in Portugal's register, which writes down both the alert and the first crew. California writes down the alert only.
+- **+ crews** are crews already halfway there on days of severe or extreme risk, by the state's own table of wind, heat and dry air (Cal OES, 2025).
+- Cost follows size. Buildings follow size. Lives get no estimate.
+
+What comes out is less than one would hope, and it stays that way: 12% less land burned (6 to 20%), 24% with crews near. The gain is largest in the fires that get away: 22% fewer.
 
 ## Decisions
 
@@ -77,4 +95,9 @@ Downloads public data into `work/` (not in git). About 15 minutes the first time
 - A 911 call, or somebody at a station, could be sooner than any camera. There is no public data on when and where people call, so it is not counted, and the last screen says so. Example: the Mines Fire of 26 July 2026 began 800 m from the Sweetwater fire station. By the same count no official camera sees it for 28 minutes, and the station yard does within four.
 - Gold is land where somebody would see smoke. Blue is land where nobody would. The same on a hillside, in California and on the globe.
 - Civil cameras are blue. The fire and those who go to it are red.
-- Motion belongs to the reader: scrolling is time. Nothing snaps and nothing plays by itself except smoke, wind and traffic.
+- One gesture, one step (2 January 2027; before, scrolling was time and nothing snapped). He liked the scroll and sometimes felt lost in it. Inside a step, time goes by itself.
+- The months move by themselves, round and round, until they are paused or a finger takes them. The same piece in California and on the planet.
+- Each camera is shown in the object that carries it, before the story looks through it. The objects have no brand.
+- The point to insist on is the time between the first flame and the alert. An engine gets there within an hour in 99 of each 100 fires already, so "an hour" is no promise. "No ignition unknown" is.
+- Every number with Lookout is an estimate and says so. A study that disagrees about cost is linked on the last screen.
+- Risk levels follow CAL FIRE's own words and the state's own table, never one of ours.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lookout</title>
-<meta name="claude:search" content="Interactive wildfire story for CAL FIRE, told by scrolling, from a real hillside in California out to the whole planet. Lookout is open to any brand of camera: phones, cars, drones, planes, satellites, leisure cameras. All send the same message to a data center, CAL FIRE approves one alarm, stations are sent. Compares today’s official cameras with Lookout: response time, 111 real fires around Mount Hamilton, 9,563 across California in 2026, a globe of real fires. Includes the driver’s app. English and Portuguese.">
+<meta name="claude:search" content="Interactive wildfire story for CAL FIRE, told by scrolling, from a real hillside in California out to the whole planet. Lookout is open to any brand of camera: phones, cars, drones, planes, satellites, leisure cameras. All send the same message to a data center, CAL FIRE approves one alarm, stations are sent. Shows where the minutes go between the first flame and the first engine, why the first minutes decide the size of a fire (Portugal, California), the 2026 fires of California month by month with and without Lookout, the risk of the day, and a globe of real fires. Includes the driver’s app. English and Portuguese.">
 <meta name="description" content="One wildfire, told from every camera that could have seen it, and the network that links them to firefighters.">
 <meta name="theme-color" content="#DDE4E9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151B21" media="(prefers-color-scheme: dark)">
@@ -13,8 +13,11 @@
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
+<div id="props" aria-hidden="true"></div>
 <canvas id="ov" aria-hidden="true"></canvas>
+<div id="cast0" aria-hidden="true" hidden></div>
 <div id="veil" aria-hidden="true"></div>
+<div id="bar" aria-hidden="true"></div>
 <header id="top">
   <button id="here" type="button" aria-expanded="false" aria-controls="nav"><span id="name" class="glass on">Lookout<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5l4 4 4-4"/></svg></span><span id="clock" class="glass"><b></b><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5l4 4 4-4"/></svg></span></button>
   <button id="lang" class="round glass" type="button"></button>
@@ -34,6 +37,7 @@
   <button class="round glass x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </section>
 <script src="facts.js"></script>
+<script src="year.js"></script>
 <script src="copy.js"></script>
 <script src="world.js"></script>
 <script src="wide.js"></script>
