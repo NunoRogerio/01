@@ -22,16 +22,16 @@ if __name__=='__main__':
     # ---- the region: minutes on the far grid, and the driver's seven days
     from region import onfar,FW,FE,FS,FN
     r=dict(np.load(w('world/rT.npz')));y=json.load(open(w('world/you.json')));bits=np.load(w('world/you.npz'))['bits'];n=[onfar(((bits>>k)&1).astype(np.float32)) for k in range(8)]
-    o['region']=dict(t=gray(np.vstack([Q(onfar(r['T0'])),Q(onfar(r['T1']))]),'region minutes',68),you=gray(pairs([a*255 for a in n]),'the week',45))
+    o['region']=dict(t=gray(np.vstack([Q(onfar(r[k])) for k in('T0','T3','T1')]),'region minutes',68),you=gray(pairs([a*255 for a in n]),'the week',45))
     S=sites();o['region'].update(eyes=y['eyes'],pts=y['pts']);o['region']['cams']=[[s[1],s[2]] for s in S if FW<s[1]<FE and FS<s[2]<FN]
     # ---- California
     b=(CW,CE,CS,CN);z=np.load(w('world/cz.npy'));c=np.load(w('world/ccov.npz'));water=c['water'];z=np.where(z<0,0,z);k=4;zz=down(z,k);sh=zz.shape;ca=[f['geometry'] for f in geo_('ne_states.geojson') if f['properties']['admin']=='United States of America' and f['properties']['name']=='California'];M=mask(ca,b,sh,4)
     lam,sky=shade(zz,CELL*k,2.6);T=dict(np.load(w('world/cT.npz')));ro=down(np.load(w('world/caadt.npy')),k,np.max);ro=np.clip(np.log10(np.maximum(ro,1))-3,0,2.2)/2.2
     zz2=down(z,10);b2=(b[0],b[0]+(b[1]-b[0])*zz2.shape[1]*10/z.shape[1],b[3]-(b[3]-b[2])*zz2.shape[0]*10/z.shape[0],b[3]);b1=(b[0],b[0]+(b[1]-b[0])*sh[1]*k/z.shape[1],b[3]-(b[3]-b[2])*sh[0]*k/z.shape[0],b[3])
-    o['ca']=dict(ny=zz2.shape[0],nx=zz2.shape[1],b=b2,tb=b1,h=pack(np.round(zz2),'California height'),l=gray(np.vstack([lam,sky])*255,'California light',60),c=gray(pairs([down(c['tr'],k),np.maximum(down(c['town'],k)*1.,0),np.maximum(down(water,k),(down(c['ok'].astype(float),k)<.5)*255.),ro*255,M,down(c['bare'],k)]),'California cover',42),t=gray(np.vstack([Q(down(T['T0'],2)),Q(down(T['T1'],2))]),'California minutes',58))
-    F=fires();at_=lambda T,f:at(T,b,f);a=np.array([[min(30,at_(T['T0'],f)),min(30,at_(T['T1'],f))] for f in F]);P=np.array([[f[0],f[1]] for f in F]);ok=(P[:,0]>b[0])&(P[:,0]<b[1])&(P[:,1]>b[2])&(P[:,1]<b[3]);P,a=P[ok],a[ok]
-    u=lambda v,lo,hi:np.round((v-lo)/(hi-lo)*65535).astype('<u2').tobytes();o['ca']['fires']=base64.b64encode(u(P[:,0],b[0],b[1])+u(P[:,1],b[2],b[3])+np.round(a[:,0]*8).astype('u1').tobytes()+np.round(a[:,1]*8).astype('u1').tobytes()).decode();o['ca'].update(n=len(P),b0=b)
-    o['ca']['cams']=[[s[1],s[2]] for s in S];share=[[round(float((a[:,k]<=m).mean()*100),1) for m in range(31)] for k in(0,1)];T2=T['T2'];nosat=[round(float(np.mean([at(T2,b,f)<=m for f in F])*100),1) for m in range(31)]
+    o['ca']=dict(ny=zz2.shape[0],nx=zz2.shape[1],b=b2,tb=b1,h=pack(np.round(zz2),'California height'),l=gray(np.vstack([lam,sky])*255,'California light',60),c=gray(pairs([down(c['tr'],k),np.maximum(down(c['town'],k)*1.,0),np.maximum(down(water,k),(down(c['ok'].astype(float),k)<.5)*255.),ro*255,M,down(c['bare'],k)]),'California cover',42),t=gray(np.vstack([Q(down(T[k],2)) for k in('T0','T3','T1')]),'California minutes',58))
+    F=fires();at_=lambda T,f:at(T,b,f);a=np.array([[min(30,at_(T[k],f)) for k in('T0','T3','T1')] for f in F]);P=np.array([[f[0],f[1]] for f in F]);ok=(P[:,0]>b[0])&(P[:,0]<b[1])&(P[:,1]>b[2])&(P[:,1]<b[3]);P,a=P[ok],a[ok]
+    u=lambda v,lo,hi:np.round((v-lo)/(hi-lo)*65535).astype('<u2').tobytes();o['ca']['fires']=base64.b64encode(u(P[:,0],b[0],b[1])+u(P[:,1],b[2],b[3])+b''.join(np.round(a[:,k]*8).astype('u1').tobytes() for k in range(3))).decode();o['ca'].update(n=len(P),b0=b)
+    o['ca']['cams']=[[s[1],s[2]] for s in S];share=[[round(float((a[:,k]<=m).mean()*100),1) for m in range(31)] for k in range(3)];T2=T['T2'];nosat=[round(float(np.mean([at(T2,b,f)<=m for f in F])*100),1) for m in range(31)]
     print('California',len(P),'fires, seen within 3, 5, 10, 15 min:',[[s[m] for m in(3,5,10,15)] for s in share])
     # ---- the globe
     W2,H2=3072,1536;im=Image.open(w('world/bm.jpg')).convert('RGB').resize((W2,H2),Image.LANCZOS);land=mask([f['geometry'] for f in geo_('ne_countries.geojson')],(-180,180,-90,90),(H2,W2),2).astype(float)/255;A=np.asarray(im).astype(float)

@@ -94,6 +94,11 @@ h3+.rows{margin-top:0}
 .seg button{position:relative;flex:1 1 0;min-width:0;font-weight:600;border-radius:20px;font-variant-numeric:tabular-nums;transition:color .3s var(--ease)}
 .seg [aria-checked=true]{color:var(--btnt)}
 [data-seg=step] button{font-size:16px}
+/* the same switch, each side carrying its number */
+.kpis{height:80px}
+.kpis button{display:grid;align-content:center;font-size:16px;line-height:20px}
+.kpis b{font-size:32px;line-height:36px;font-weight:700;letter-spacing:-.02em}
+.in .kpis b{color:inherit;font-weight:700}
 .swap{display:grid;align-items:start}
 .swap>*{grid-area:1/1;transition:opacity .35s var(--ease)}
 .swap>:not(.on){opacity:0;pointer-events:none}
@@ -109,9 +114,6 @@ button.push:active{opacity:.8;scale:.98}
 .bars strong{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
 .bars i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--ink2);transition:width .3s var(--ease)}
 .bars .k1 i{background:var(--civil)}
-.live div{--b:var(--civil)}
-.live .k1 i{background:var(--ink2)}
-.live .k0 i{background:var(--civil)}
 
 /* one fire growing, and the two moments an engine reaches it */
 .race{--t:0%;margin-top:16px;padding:8px 8px 24px 8px}

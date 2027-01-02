@@ -47,7 +47,7 @@ async function World(cv) {
   // shared by everything that stands on the ground: who can see it, the day it has, the haze
   const COMMON = `uniform sampler2D uNeed,uFire,uNoise,uWide,uYou;uniform vec3 eye,page;uniform vec4 WB;uniform float see,a,b,wa,wb,m,t,dark,fogk,ink,wide,mode,mins,you,yw[8];
 const vec4 NEAR=vec4(${vec(NEAR)}),MID=vec4(${vec(MID)});const vec3 SUN=vec3(${vec(SUN)});
-float far2(vec2 p){vec2 q=clamp((p-WB.xy)/(WB.zw-WB.xy),.002,.998);float w=0.;if(wide>0.){vec2 n=vec2(textureLod(uWide,vec2(q.x,q.y*.5),0.).r,textureLod(uWide,vec2(q.x,.5+q.y*.5),0.).r)*31.875;n=1.-smoothstep(mins-.4,mins+.4,n);w=mix(n.x,n.y,mode)*wide;}
+float far2(vec2 p){vec2 q=clamp((p-WB.xy)/(WB.zw-WB.xy),.002,.998);float w=0.;if(wide>0.){vec3 n=vec3(textureLod(uWide,vec2(q.x,q.y/3.),0.).r,textureLod(uWide,vec2(q.x,(1.+q.y)/3.),0.).r,textureLod(uWide,vec2(q.x,(2.+q.y)/3.),0.).r)*31.875;n=1.-smoothstep(mins-.4,mins+.4,n);w=mix(mix(n.x,n.y,min(mode,1.)),n.z,max(mode-1.,0.))*wide;}
 if(you>0.)for(int i=0;i<8;i++)if(yw[i]>.01)w=max(w,smoothstep(.3,.7,textureLod(uYou,vec2((q.x+float(i%2))*.5,(q.y+float(i/2))*.25),0.).r)*yw[i]*you);return w;}
 float lit0(vec2 p){vec2 q=(p-MID.xy)/(MID.zw-MID.xy),e=min(p-MID.xy,MID.zw-p);if(min(e.x,e.y)<=0.)return see;vec2 n=textureLod(uNeed,q,0.).rg*765.;float la=wa*(1.-smoothstep(a-9.,a+9.,n.x)),lb=wb*(1.-smoothstep(b-9.,b+9.,n.y));return max(see,max(la,lb)*smoothstep(0.,.8,min(e.x,e.y)));}
 float lit(vec2 p){float w=max(wide,you);return w>0.?mix(lit0(p),far2(p),w):lit0(p);}

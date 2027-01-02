@@ -20,16 +20,16 @@ float n1=texture(uNoise,w.xz*.006).r,n2=texture(uNoise,w.xz*.031+.3).r,n3=textur
 vec3 al=mix(vec3(.80,.62,.37),vec3(.95,.82,.57),clamp(.15+n1*.9,0.,1.))*(.90+.2*n3);al=mix(al,vec3(.84,.76,.66),bare*.7);al=mix(al,mix(vec3(.30,.37,.20),vec3(.45,.50,.28),n2),smoothstep(.1,.75,tree)*.92);al=mix(al,vec3(.82,.80,.77),town*.9);al=mix(al,vec3(.97,.94,.88),smoothstep(.1,.9,road)*.55);al=mix(al,vec3(.60,.72,.78),water);
 vec3 c=al*(sky*vec3(.52,.60,.76)*.80+mix(sun,.62,water)*vec3(1.10,.98,.78)*1.02);c=c*(1.+c*.10)/(1.+c*.30)*1.10;c=day(c,far2(w.xz)*(1.-water*.5));
 vec3 pen=mix(vec3(.30,.40,.49),vec3(.62,.72,.80),dark),pap=mix(page,pen,(.02+.24*clamp(.80-sun*.72-sky*.1,0.,1.))*(1.-water));
-vec2 e=min(u,1.-u);o=vec4(mix(pap,c,inn),al2*mix(smoothstep(0.,.06,min(e.x,e.y))*(1.-gw),1.,inn));}`);
+vec2 e=min(u,1.-u);o=vec4(mix(pap,c,inn),al2*mix(smoothstep(.01,.30,min(e.x,e.y))*(1.-gw),1.,inn));}`);
   const nx = A.nx, ny = A.ny, hv = Float32Array.from(H,v => v/1000*EX), I = new Uint32Array((nx-1)*(ny-1)*6); { let q = 0; for (let j=0;j<ny-1;j++) for (let i=0;i<nx-1;i++) { const a = j*nx+i; I.set([a,a+nx,a+1,a+1,a+nx,a+nx+1],q); q += 6; } }
   const landV = vao(() => { buf(hv,0,1); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW); });
   const high = (x,z) => { const u = cl((x-B[0])/(B[2]-B[0])*(nx-1),0,nx-1.001), v = cl((z-B[1])/(B[3]-B[1])*(ny-1),0,ny-1.001), i = u|0, j = v|0, k = j*nx+i; return mix(mix(hv[k],hv[k+1],u-i),mix(hv[k+nx],hv[k+nx+1],u-i),v-j); };
 
   // ---- every wildfire of 2026 in California, where it began: small and dark until a camera would have it in sight
-  const EMBER = prog(`layout(location=0) in vec3 p;layout(location=1) in vec2 n;uniform mat4 M;uniform float px,mode,mins;out float s;void main(){vec2 l=1.-smoothstep(mins-.5,mins+.5,n);s=mix(l.x,l.y,mode);gl_Position=M*vec4(p,1.);gl_PointSize=px*mix(2.3,4.4,s);}`,
-  `in float s;out vec4 o;uniform vec3 hot;uniform float al2,dark;void main(){float r=length(gl_PointCoord-.5)*2.,e=fwidth(r)*1.2;float a=1.-smoothstep(1.-e,1.,r);vec3 off=mix(vec3(.16,.13,.14),vec3(.04,.04,.05),dark);vec3 c=mix(off,mix(hot,vec3(1.,.97,.93),smoothstep(.56-e,.56+e,r)),s);o=vec4(c,a*al2*mix(.62,1.,s));}`);
-  const fb = bytes(A.fires), n = A.n, dv = new DataView(fb.buffer), fd = new Float32Array(n*5); for (let i=0;i<n;i++) { const lo = A.b0[0]+dv.getUint16(i*2,true)/65535*(A.b0[1]-A.b0[0]), la = A.b0[2]+dv.getUint16(n*2+i*2,true)/65535*(A.b0[3]-A.b0[2]), x = X(lo), z = Z(la); fd.set([x,high(x,z)+.6,z,fb[n*4+i]/8,fb[n*5+i]/8],i*5); }
-  const emberV = vao(() => { buf(fd,0,3,5,0); attr(1,2,5,3); });
+  const EMBER = prog(`layout(location=0) in vec3 p;layout(location=1) in vec3 n;uniform mat4 M;uniform float px,mode,mins;out float s;void main(){vec3 l=1.-smoothstep(mins-.5,mins+.5,n);s=mix(mix(l.x,l.y,min(mode,1.)),l.z,max(mode-1.,0.));gl_Position=M*vec4(p,1.);gl_PointSize=px*mix(2.3,4.4,s);}`,
+  `in float s;out vec4 o;uniform vec3 hot;uniform float al2,dark;void main(){float r=length(gl_PointCoord-.5)*2.,e=fwidth(r)*1.2;float a=1.-smoothstep(1.-e,1.,r);vec3 off=mix(vec3(.16,.13,.14),vec3(.04,.04,.05),dark);vec3 c=mix(off,mix(hot,vec3(1.,.97,.93),smoothstep(.70-e,.70+e,r)),s);o=vec4(c,a*al2*mix(.62,1.,s));}`);
+  const fb = bytes(A.fires), n = A.n, dv = new DataView(fb.buffer), fd = new Float32Array(n*6); for (let i=0;i<n;i++) { const lo = A.b0[0]+dv.getUint16(i*2,true)/65535*(A.b0[1]-A.b0[0]), la = A.b0[2]+dv.getUint16(n*2+i*2,true)/65535*(A.b0[3]-A.b0[2]), x = X(lo), z = Z(la); fd.set([x,high(x,z)+.6,z,fb[n*4+i]/8,fb[n*5+i]/8,fb[n*6+i]/8],i*6); }
+  const emberV = vao(() => { buf(fd,0,3,6,0); attr(1,3,6,3); });
 
   // ---- the globe, worked out per pixel: land in its own colours where somebody would see smoke, blue where nobody would
   const GLOBE = prog(`out vec2 n;void main(){n=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(n,1.,1.);}`,
@@ -57,10 +57,10 @@ float up=dot(q,-d);c*=mix(.80,1.06,smoothstep(-.1,1.,dot(q,normalize(vec3(-.45,.
 
   W.back = (K,s,now,w,h) => {
     const q = h/(s.cssH||h); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); let u;
-    if (s.gw > .01) { const Q = s.Q; u = use(GLOBE,K,s,now); gl.uniform4f(u.k,...K.k); gl.uniform1f(u.al2,s.gw); gl.uniformMatrix3fv(u.Q,false,Q.M); gl.uniform3fv(u['sp[0]'],sp); gl.uniform3fv(u['sn[0]'],sn); gl.uniform1fv(u['sw[0]'],sw); bind(0,T.a); bind(1,T.m); gl.bindVertexArray(quadV); gl.drawArrays(gl.TRIANGLES,0,3);
+    if (s.gw > .01) { const Q = s.Q; u = use(GLOBE,K,s,now); gl.uniform4f(u.k,...K.k); gl.uniform1f(u.al2,s.gw); gl.uniform1f(u.mode,s.gmode||0); gl.uniformMatrix3fv(u.Q,false,Q.M); gl.uniform3fv(u['sp[0]'],sp); gl.uniform3fv(u['sn[0]'],sn); gl.uniform1fv(u['sw[0]'],sw); bind(0,T.a); bind(1,T.m); gl.bindVertexArray(quadV); gl.drawArrays(gl.TRIANGLES,0,3);
       u = use(SPARK,K,s,now); gl.uniformMatrix3fv(u.Q,false,Q.M); gl.uniform1f(u.px,q); gl.uniform1f(u.now2,s.season||0); gl.uniform3f(u.hot,...s.hot); gl.uniform1f(u.al2,s.gw); gl.bindVertexArray(sparkV); gl.drawArrays(gl.POINTS,0,m); }
     if (s.stw > .01) { gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); u = use(LAND2,K,{...s,WB:TB,you:0},now); gl.uniform2i(u.N,nx,ny); gl.uniform4f(u.B,...B); gl.uniform1f(u.al2,s.stw); gl.uniform1f(u.gw,Math.min(1,s.gw*2.5)); bind(0,T.l); bind(1,T.c); bind(7,T.t); gl.bindVertexArray(landV); gl.drawElements(gl.TRIANGLES,I.length,gl.UNSIGNED_INT,0); gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
-      if (s.embers > .01) { u = use(EMBER,K,s,now); gl.uniform1f(u.px,q); gl.uniform3f(u.hot,...s.hot); gl.uniform1f(u.al2,s.embers*s.stw); gl.bindVertexArray(emberV); gl.drawArrays(gl.POINTS,0,n); } }
+      if (s.embers > .01) { u = use(EMBER,K,s,now); gl.uniform1f(u.px,q*cl(h/q/2*K.k[1]/K.d/.34,.45,1.3)); gl.uniform3f(u.hot,...s.hot); gl.uniform1f(u.al2,s.embers*s.stw); gl.bindVertexArray(emberV); gl.drawArrays(gl.POINTS,0,n); } }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
   };
   return {frame,sats,perch,sw,high,box:B};

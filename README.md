@@ -29,7 +29,7 @@ Open `index.html` from any web server. No build step, no dependencies, no keys.
 19. **The driver finds out**: one notification that evening
 20. **The driver's app**: minutes given to firefighters, what his detection set in motion, his cameras, the land he watched and the real fires that began on it
 21. **One network**: the real land, today's cameras against everyone's, data running to the data center, the alarm to CAL FIRE, stations assigned and sent
-22. **California**: every real fire of 2026, and how many a camera would have had in sight, minute by minute
+22. **California**: every real fire of 2026, and how many of each 100 would be in sight within five minutes: 26 today, 67 with Lookout in one car and phone of every 100, 94 with everyone
 23. **The planet**: a year of real fires, who lives near them, and the satellites for where nobody does
 24. Rules of the network, what is true, imagined and assumed, and what to ask a firefighter
 
@@ -66,6 +66,7 @@ Downloads public data into `work/` (not in git). About 15 minutes the first time
 - Video never leaves the device. Only the smoke, cut out, with a direction, a place and a time.
 - No points and no rankings in the app. Some arsonists want the recognition of having found the fire.
 - "Today" means every official camera on the public list, not one. This moved the first sight without Lookout from 14:27 to 14:18, and the gain from 20 minutes to 11.
+- It does not take everyone. One in 100 already does most of the work, because most fires begin near busy roads.
 - A 911 call could come sooner than any camera. There is no public data on when and where people call, so it is not counted, and the last screen says so.
 - Gold is land where somebody would see smoke. Blue is land where nobody would. The same on a hillside, in California and on the globe.
 - Civil cameras are blue. The fire and those who go to it are red.
