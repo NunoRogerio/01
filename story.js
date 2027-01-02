@@ -4,13 +4,13 @@
 const $ = i => document.getElementById(i), story = $('story'), root = document.documentElement, body = document.body;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, FOV = .62, ids = i => C.sect[i].id;
 let L = 'en'; try { L = localStorage.getItem('lookout-lang') || ((navigator.language||'').startsWith('pt') ? 'pt' : 'en'); } catch(e) { }
-let C = COPY(L), stepN = 0, choice = -1, dose = 0, plan = 0, step = 0, mode = 0, crowd = 0, place = 0, day = -1, held = '', W = null, V = null; const own = {car:true,phone:true}, at_ = id => C.sect.findIndex(s => s.id === id);
+let C = COPY(L), stepN = 0, choice = -1, dose = 0, plan = 0, step = 0, mode = 0, crowd = 0, place = 0, kind = 0, fireN = 0, day = -1, held = '', W = null, V = null; const own = {car:true,phone:true,helmet:true}, at_ = id => C.sect.findIndex(s => s.id === id);
 
 // ---------------------------------------------------------------- the page
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:-6px;margin-right:8px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const par = (s,c='') => `<p${c?` class="${c}"`:''}>${tie(s)}</p>`, list = (a,c='') => `<ul class="rows${c}">${a.map(r => `<li>${r.length > 2 ? `<i>${r[0]}</i>` : ''}<strong>${tie(r[r.length-2])}</strong><span>${tie(r[r.length-1])}</span></li>`).join('')}</ul>`;
 const seg = (id,label,a,k) => `<div class="seg" role="radiogroup" aria-label="${label}" data-seg="${id}" style="--n:${a.length};--k:${k}">${a.map((x,i) => `<button type="button" role="radio" aria-checked="${i===k}" data-i="${i}">${x}</button>`).join('')}</div>`;
-const swap = (id,a,k,c='') => `<div class="swap ${c}" data-swap="${id}" aria-live="polite">${a.map((x,i) => x.replace(/^<(\w+)( class="([^"]*)")?/,(_,t,__,c2) => `<${t} class="${c2||''}${i===k?' on':''}"`)).join('')}</div>`;
+const swap = (id,a,k,c='',live=' aria-live="polite"') => `<div class="swap ${c}" data-swap="${id}"${live}>${a.map((x,i) => x.replace(/^<(\w+)( class="([^"]*)")?/,(_,t,__,c2) => `<${t} class="${c2||''}${i===k?' on':''}"`)).join('')}</div>`;
 const tab = (id,label,a,k) => `<div class="chips" role="radiogroup" aria-label="${label}" data-seg="${id}">${a.map((x,i) => `<button type="button" role="radio" class="pill" aria-checked="${i===k}" data-i="${i}">${x}</button>`).join('')}</div>`;
 const push = (x,go) => `<${go ? `button type="button" data-go="${go}"` : `div role="img" aria-label="${x.join('. ')}"`} class="push"><span>${x[0]}</span><strong class="t">${x[1]}</strong><span>${tie(x[2])}</span></${go ? 'button' : 'div'}>`;
 const bars = a => { const mx = Math.max(...a.map(x => x[1])); return `<div class="bars">${a.map(x => `<div class="k${x[3]}"><span>${x[0]}</span><strong>${x[2]}</strong><i style="width:${(x[1]/mx*100).toFixed(1)}%"></i></div>`).join('')}</div>`; };
@@ -18,6 +18,7 @@ const choose = s => `<div class="choose">${[s.no,s.yes].map((x,i) => `<button ty
 const inner = s => ({
   title:() => `<div class="acts"><button type="button" class="pill" data-go="net">${s.sum}</button><button type="button" class="pill pri" data-go="inside">${s.start}</button></div>`,
   car:() => `<div class="sent"><canvas id="crop" width="192" height="192" aria-hidden="true"></canvas><div><strong>${s.sent[0]}</strong>${s.sent[1].join('<br>')}</div></div>${par(s.after,'gap small')}`,
+  same:() => tab('kind',s.label,s.kinds.map(x => x[1]),kind)+`<div class="sent msg">${swap('kind',s.kinds.map(x => `<canvas class="" data-crop="${x[0]}" width="192" height="192" aria-hidden="true"></canvas>`),kind,'','')}<dl>${s.field.map((f,i) => `<div><dt>${f}</dt>${swap('kind',s.kinds.map(x => `<dd class="">${x[2+i]}</dd>`),kind)}</div>`).join('')}</dl></div>${par(s.after,'gap small')}`,
   center:() => list(s.steps)+par(s.after,'gap'),
   alarm:() => swap('ask',[par(s.ask),par(s.no[2]),par(s.yes[2])],choice+1)+list(s.facts)+choose(s),
   team:() => seg('dose',s.dose,[1,2,3,4,5],dose)+swap('dose',s.out.map(x => par(x)),dose,'gap'),
@@ -28,6 +29,7 @@ const inner = s => ({
   note:() => push(s.push,'me'),
   me:() => app(s),
   net:() => seg('step',s.label,s.steps,step)+swap('step',s.out.map(x => par(x)),step,'gap'),
+  year:() => `<div class="tally"><div><strong data-sum>0</strong><span>${s.k[0]}</span></div><div><strong data-alarms>0</strong><span>${s.k[1]}</span></div></div><div class="skyline" role="slider" tabindex="0" aria-label="${s.label}" aria-valuemin="1" aria-valuemax="${D.w.year.fires.length}"><canvas aria-hidden="true"></canvas></div><p class="one"><strong></strong><span></span><span></span></p>`,
   state:() => seg('crowd',s.label,s.bars.map(x => `<b>0</b><span>${x[0]}</span>`),crowd).replace('class="seg"','class="seg kpis"')+swap('crowd',s.bars.map(x => par(x[2])),crowd,'gap'),
   planet:() => swap('place',s.place.map(x => par(x[2])),place)+seg('mode',s.label,s.mode,mode)+tab('place',s.where,s.place.map(x => x[1]),place),
   end:() => `<div class="acts"><button type="button" class="pill" data-go="title">${s.again}</button><button type="button" class="pill pri" data-free>${s.play}</button></div><h3>${s.chain[0]}</h3>${list(s.chain[1],' lead').replace('<ul','<ul style="--lead:56px"')}`+s.lists.map(([t,a]) => `<h3>${t}</h3><ul class="notes">${a.map(x => `<li><strong>${tie(x[0])}</strong>${tie(x[1])}</li>`).join('')}</ul>`).join('')+`<p class="src">${s.src}</p>`
@@ -46,12 +48,12 @@ function app(s) {
 <h3>${s.cams}</h3><div class="card"><ul class="rows own">${s.own.map(x => `<li><strong id="own-${x[0]}">${x[1]}</strong><span>${tie(x[2])}</span><button type="button" role="switch" class="switch" aria-checked="${own[x[0]]}" aria-labelledby="own-${x[0]}" data-own="${x[0]}"></button></li>`).join('')}</ul></div><p class="small gap">${tie(s.keep)}</p>
 <h3>${s.land}</h3><div class="card land"><span data-when></span><div class="two"><div><strong data-km></strong><span>${s.seen}</span></div><div><strong data-only></strong><span>${s.only}</span></div></div><div class="week" role="radiogroup" aria-label="${s.land}">${s.ini.map((x,i) => `<button type="button" role="radio" data-day="${i}" aria-label="${s.days[i]}"><i><b></b></i><span>${x}</span></button>`).join('')}</div></div><p class="small gap"><span data-fires></span><br>${tie(s.demo)}</p></div><div class="hole" id="hole"></div>`;
 }
-const combo = () => own.car && own.phone ? 'both' : own.car ? 'car' : own.phone ? 'phone' : '', shown = i => i === 7 ? own.phone && (day < 0 || day === 0) : own.car && (day < 0 || day === i);
+const OWN = [[7,'phone',0],[8,'helmet',3]], combo = () => ['car','phone','helmet'].filter(k => own[k]).map(k => k[0]).join(''), shown = i => { const o = OWN.find(x => x[0] === i); return o ? own[o[1]] && (day < 0 || day === o[2]) : own.car && (day < 0 || day === i); };      // layers 0 to 6 are the car, day by day; then a walk on Sunday and a ride on Wednesday
 function mine() {
-  const e = story.querySelector('.me'), s = C.sect[at_('me')]; if (!e) return; const Y = D.w.you.you[combo()]||{days:Array(7).fill([0,0]),week:[0,0]}, v = day < 0 ? Y.week : Y.days[day], mx = Math.max(...D.w.you.you.both.days.map(x => x[0])), q = n => e.querySelector(n); let m = 0; for (let i=0;i<8;i++) if (shown(i)) m |= 1<<i;
+  const e = story.querySelector('.me'), s = C.sect[at_('me')]; if (!e) return; const Y = D.w.you.you[combo()]||{days:Array(7).fill([0,0]),week:[0,0]}, v = day < 0 ? Y.week : Y.days[day], mx = Math.max(...D.w.you.you.cph.days.map(x => x[0])), q = n => e.querySelector(n); let m = 0; for (let i=0;i<9;i++) if (shown(i)) m |= 1<<i;
   q('[data-when]').textContent = day < 0 ? s.week : s.days[day]; q('[data-km]').textContent = s.km2(v[0]); q('[data-only]').textContent = s.km2(v[1]);
   [...q('.week').children].forEach((b,i) => { b.setAttribute('aria-checked',day === i); b.classList.toggle('dim',day >= 0 && day !== i); b.firstElementChild.style.setProperty('--h',Y.days[i][0]/mx); b.firstElementChild.style.setProperty('--o',Y.days[i][0] ? Y.days[i][1]/Y.days[i][0] : 0); });
-  const n = V ? D.region.pts.filter(p => p[2]&m).length : day < 0 && own.car ? D.w.you.fires[1] : -1; q('[data-fires]').innerHTML = m ? n < 0 ? '' : tie(s.fires(n)) : s.none; for (const b of e.querySelectorAll('[data-own]')) b.setAttribute('aria-checked',own[b.dataset.own]);
+  const n = V ? D.region.pts.filter(p => p[2]&m).length : -1; q('[data-fires]').innerHTML = m ? n < 0 ? '' : tie(s.fires(n)) : s.none; for (const b of e.querySelectorAll('[data-own]')) b.setAttribute('aria-checked',own[b.dataset.own]);
 }
 function page() {
   root.lang = L === 'pt' ? 'pt-PT' : 'en'; $('lang').textContent = C.lang; $('lang').setAttribute('aria-label',C.langA); for (const b of document.querySelectorAll('.x')) b.setAttribute('aria-label',C.close); $('free').querySelector('input').setAttribute('aria-label',C.time);
@@ -59,10 +61,10 @@ function page() {
     return `<section class="sc ${s.id}${s.tall?' tall':''}"${s.tall?'':` style="height:${LONG[s.id]||160}svh"`}><div class="in">${h}${s.id === 'order' || s.id === 'note' ? x+p.replace('<p','<p class="gap"') : p+x}${eye}</div></section>`; }).join('');
   $('here').setAttribute('aria-label',C.menu); $('nav').firstElementChild.innerHTML = C.nav.map(([k,t]) => `<li><button type="button" data-go="${k}">${t}</button></li>`).join('');
   $('free').firstElementChild.innerHTML = ['lick',...D.eyes.map(e => e.k)].map(k => `<button type="button" class="pill" data-eye="${k}">${C.names[k]}</button>`).join('');
-  stepN = 0; lastBars = ''; crop(); mine();
+  stepN = 0; lastBars = ''; lastFire = -1; crop(); mine(); tell();
 }
-let lastBars = '', lastPlay = -1, lastApp = false;
-const LONG = {title:140,inside:200,all:180,car:200,center:240,alarm:200,team:300,plans:260,roll:260,gust:190,turn:300,cmp:320,note:150,net:420,state:280,planet:240};
+let lastBars = '', lastPlay = -1, lastApp = false, lastFire = -1, heldY = 0, hereW = 150;
+const LONG = {title:140,inside:200,all:180,car:200,same:320,center:240,alarm:200,team:300,plans:260,roll:260,gust:190,turn:300,cmp:320,note:150,net:420,year:440,state:280,planet:240};
 
 // ---------------------------------------------------------------- the scenes: where we look (c, r: what must fit, in km), when (m, minutes), and what shows
 const A1 = D.arr, SM = D.sensM;
@@ -74,6 +76,7 @@ const SCENE = {
   all:{c:[-121.640,37.352],r:6.2,az:.35,el:.6,m:[.8,.8],see:0,wb:1,b:q => mix(2,60,sm(0,.6,q)),net:1},
   car:{eye:'car',c:[-121.6065,37.3565],r:1,az:0,el:.4,m:[.9,1]},
   rider:{c:[-121.5965,37.3556],r:1.35,az:-.28,el:.62,m:[1.5,1.7]},
+  same:{c:[-121.648,37.3435],r:6.2,az:0,el:.86,m:[3.4,3.5],turn:.05},
   center:{c:[-121.628,37.352],r:4.5,az:0,el:1.15,m:[3.5,5.9],ink:1,turn:0},
   alarm:{c:[-121.6025,37.3555],r:.95,az:-.1,el:.85,m:[6,6],i1:A1,i2:D.dec+60,iq:0,iso:1},
   team:{c:[-121.655,37.337],r:14.5,az:0,el:.95,m:[6,6.4],routes:1,turn:0},
@@ -87,12 +90,13 @@ const SCENE = {
   cmp:{c:[-121.6385,37.3385],r:4.0,az:.25,el:.74,m:[0,SPAN],turn:0},
   note:{c:[-121.690,37.325],r:23,az:-.1,el:.92,you:1,see:0,turn:.1},
   me:{c:[-121.690,37.335],r:21,az:0,el:.98,you:1,see:0,turn:0},
-  net:{under:.7,c:[-121.705,37.360],r:32,az:0,el:.98,wide:1,see:0,turn:0},
+  net:{under:.7,c:[-121.705,37.360],wc:[-121.790,37.360],r:32,az:0,el:.98,wide:1,see:0,turn:0},
+  year:{under:.25,c:[-121.705,37.329],wc:[-121.790,37.355],r:31,az:0,el:.98,wide:1,full:1,see:0,turn:0},
   state:{under:1,c:[-119.35,37.22],r:520,az:0,el:1.22,wide:1,see:0,mins:q => mix(.5,5,sm(0,.3,q)),embers:1,turn:0},
   planet:{under:.45,earth:1,c:[0,0],r:RE*1.05,az:0,el:1.5,wide:1,see:0,globe:1,turn:0},
   end:{c:[-121.6415,37.3420],r:.95,az:1.42,el:.25,net:1,ghost:.08}
 };
-const ZERO = {ghost:.38,see:1,a:60,b:60,wa:0,wb:0,ink:0,grid:0,net:0,i1:60,i2:60,iq:0,iso:0,routes:0,walk:0,gust:0,wide:0,you:0,mins:5,embers:0,globe:0}, KEYS = Object.keys(ZERO);
+const ZERO = {full:0,ghost:.38,see:1,a:60,b:60,wa:0,wb:0,ink:0,grid:0,net:0,i1:60,i2:60,iq:0,iso:0,routes:0,walk:0,gust:0,wide:0,you:0,mins:5,embers:0,globe:0}, KEYS = Object.keys(ZERO);
 const scn = C.sect.map(s => ({m:[0,0],turn:.12,...ZERO,...SCENE[s.id],id:s.id})), val = (s,k,q) => typeof s[k] === 'function' ? s[k](q) : s[k];
 
 // ---------------------------------------------------------------- sizes
@@ -125,21 +129,24 @@ function orbit(o,R) {                                      // step back until r 
 }
 const through = (k,tar) => ({eye:seat(k),tar:tar||[W.IG[0],W.IG[1]+.03,W.IG[2]],fov:LENS[k]*Math.PI/180*(vw < vh ? 1.25 : .8),near:.004});
 const blend = (a,b,t) => { const e = sm(0,1,t), d = Math.hypot(...sub(a.eye,b.eye)), eye = mix3(a.eye,b.eye,e); eye[1] += Math.sin(Math.PI*e)*Math.min(.5,d*.12); return {eye,tar:mix3(a.tar,b.tar,sm(0,.9,t)),fov:Math.exp(mix(Math.log(a.fov),Math.log(b.fov),e)),near:e < .02 ? a.near : e > .98 ? b.near : Math.min(a.near,b.near)*1.5}; };
-const spot = (s,q) => ({c:s.earth ? [0,-RE,0] : W.at(...s.c),r:s.r,az:s.az+(q-.5)*s.turn,el:s.el});
+const spot = (s,q) => ({c:s.earth ? [0,-RE,0] : W.at(...(wide && s.wc || s.c)),r:s.r,az:s.az+(q-.5)*s.turn,el:s.el});
 function view(S) {
   const {A,B,t} = S, a = spot(A,S.qa), b = spot(B,0);
   if (!A.eye && !B.eye || !t && !A.eye) { const far = Math.hypot(a.c[0]-b.c[0],a.c[2]-b.c[2])/(a.r+b.r), r = Math.exp(mix(Math.log(a.r),Math.log(b.r),t)), big = Math.max(a.r/b.r,b.r/a.r) > 4; S.rad = r; const u = big ? (r-a.r)/(b.r-a.r) : t; return orbit({c:mix3(a.c,b.c,u),r:big ? r : r*(1+Math.sin(Math.PI*t)*Math.min(.9,far*.35)),az:mix(a.az,b.az,t),el:mix(a.el,b.el,t)},S.R); }      // from a hillside to the planet: size changes by steps of ten, place follows size
   const ca = A.eye ? through(A.eye) : orbit(a,S.R), cb = B.eye ? through(B.eye) : orbit(b,S.R); return t ? blend(ca,cb,t) : ca;
 }
 
-// ---------------------------------------------------------------- six cameras, nothing to see: small windows in the first scene
-const VIEWS = ['phone','car','drone','plane','heli','sat'], ROWS = 3; let panes = [], turnOf = 0;
+// ---------------------------------------------------------------- nine cameras, nothing to see: small windows in the first scene, from orbit down to the ground
+const VIEWS = ['sat','plane','heli','drone','phone','hiker','car','helmet','trail'], ROWS = 3, COLS = 3; let panes = [], turnOf = 0;
 const dropPanes = () => { panes.forEach(p => p.free()); panes = []; };
-function paneBox(i,top) { const g = 16, x0 = wide ? col+32 : 16, x1 = vw-(wide ? 96 : 16), y0 = wide ? vh*.14 : head, y1 = wide ? vh*.86 : Math.max(head+80,top-24), w = (x1-x0-g)/2, h = (y1-y0-g*(ROWS-1))/ROWS; return [x0+(i%2)*(w+g),y0+(i>>1)*(h+g),w,h]; }
+function paneBox(i,top) { const g = 16, low = vh <= 560, x0 = wide ? col+(low ? 16 : 32) : 16, x1 = vw-(wide && !low ? 96 : 16), y0 = wide ? (low ? 72 : vh*.14) : head, y1 = wide ? vh*(low ? .94 : .86) : Math.max(head+80,top-24), w = (x1-x0-g*(COLS-1))/COLS, h = (y1-y0-g*(ROWS-1))/ROWS; return [x0+(i%COLS)*(w+g),y0+((i/COLS)|0)*(h+g),w,h]; }
 function paneCam(k,now) {                                  // each from a real place, each doing what it was doing anyway
   const aim = (e,br,pitch,o) => { const a = br*Math.PI/180; return {eye:e,tar:[e[0]+Math.sin(a)*3,e[1]+Math.tan(pitch*Math.PI/180)*3,e[2]-Math.cos(a)*3],...o}; };
   if (k === 'phone') return aim(seat('phone'),62+1.5*Math.sin(now*.33),-4+.5*Math.sin(now*.51),{fov:.74,near:.004});
   if (k === 'car') { const f = CAR+(now*.0009)%.05, a = W.drive(f), b = W.drive(f+.0019); return {eye:[a[0],a[1]+.0023,a[2]],tar:[b[0],b[1]+.0026,b[2]],fov:.84,near:.0012}; }
+  if (k === 'hiker') return aim(seat('hiker'),330+16*Math.sin(now*.17),-3+2*Math.sin(now*.23),{fov:.86,near:.004});
+  if (k === 'helmet') { const f = .745+(now*.00035)%.03, a = W.drive(f), b = W.drive(f+.0016); return {eye:[a[0],a[1]+.0021+.0001*Math.sin(now*3.1),a[2]],tar:[b[0],b[1]+.0024,b[2]],fov:1.05,near:.001,roll:.09*Math.sin(now*.6)}; }
+  if (k === 'trail') { const e = W.at(-121.6312,37.3487,1.1); return aim(e,38,3,{fov:.8,near:.001}); }
   if (k === 'drone') return aim(seat('drone'),112+10*Math.sin(now*.11),-12,{fov:.9,near:.01});
   if (k === 'heli') { const a = now*.05, e = W.at(-121.655+.006*Math.cos(a),37.330+.004*Math.sin(a),260); return aim(e,38+12*Math.sin(now*.09),-20,{fov:.95,near:.01}); }
   if (k === 'sat') { const p = W.at(-121.655+.0008*(now%60),37.352,0); return {eye:[p[0],70,p[2]+6],tar:p,fov:.085,near:20}; }
@@ -160,7 +167,7 @@ function track(a,b,c,w,al) { if (!a || !b || al < .02) return; g2.globalAlpha = 
 // names never sit on each other, on the clock or outside the picture; each keeps its side until it has to move
 let tags = []; const tag = (key,p,text,a,o={}) => { if (p && a > .03) tags.push({key,p,text,a,gap:14,side:'t',...o}); };
 function setTags(floor) {
-  g2.font = '600 13px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif'; g2.textBaseline = 'middle'; const used = [{x:0,y:0,w:wide?0:150,h:head},{x:vw-72,y:0,w:72,h:72}], hit = (a,b) => a.x < b.x+b.w+4 && b.x < a.x+a.w+4 && a.y < b.y+b.h+4 && b.y < a.y+a.h+4;
+  g2.font = '600 13px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif'; g2.textBaseline = 'middle'; const used = [{x:0,y:0,w:wide?0:hereW+24,h:head},{x:vw-72,y:0,w:72,h:72}], hit = (a,b) => a.x < b.x+b.w+4 && b.x < a.x+a.w+4 && a.y < b.y+b.h+4 && b.y < a.y+a.h+4;
   for (const t of tags) { if (t.p[0] < (free || eyeK ? 0 : col)-4 || t.p[0] > vw+4 || t.p[1] < 4 || t.p[1] > floor+8) { t.a = 0; continue; } used.push({x:t.p[0]-6,y:t.p[1]-6,w:12,h:12,own:t}); }
   for (const t of tags) { if (!t.a) continue; const h = 24, m = mem['@'+t.key] = mem['@'+t.key]||{a:0}; let best = null, w = 0;
     for (const text of t.short ? [t.text,t.short] : [t.text]) { if (best) break; w = Math.ceil(g2.measureText(text).width)+16; t.text = text; for (const s of [m.side,t.side,'t','b','r','l']) { if (!s) continue; let x = s === 'r' ? t.p[0]+t.gap : s === 'l' ? t.p[0]-t.gap-w : t.p[0]-w/2; const y = s === 't' ? t.p[1]-t.gap-h : s === 'b' ? t.p[1]+t.gap : t.p[1]-h/2, x1 = cl(x,(free || eyeK ? 0 : col)+8,vw-w-8); if ((s === 'l' || s === 'r') && x1 !== x) continue; const b = {x:x1,y,w,h}; if (y < 8 || y+h > floor+4 || used.some(u => u.own !== t && hit(b,u))) continue; best = {b,s}; break; } }
@@ -177,25 +184,32 @@ const beam = (p,a,b,al) => { if (!p || !a || !b || al < .02) return; const g = g
 const craft = (p,al,k=1) => { if (!p || al < .02) return; g2.save(); g2.translate(p[0],p[1]); g2.rotate(-.5); g2.globalAlpha = al; for (const [c,w] of [[T.ring,3],[T.civil,0]]) { g2.fillStyle = g2.strokeStyle = c; g2.lineWidth = w; for (const [x,y,a,b] of [[-3*k,-3*k,6*k,6*k],[-12*k,-2*k,7*k,4*k],[5*k,-2*k,7*k,4*k]]) { if (w) g2.strokeRect(x,y,a,b); else g2.fillRect(x,y,a,b); } } g2.restore(); g2.globalAlpha = 1; };
 // everyone who can see, what they send, and who goes. Santa Clara and Morgan Hill are real places; the data center is imagined
 function network(S,now,on,show,ig,fp) {
-  const n0 = fade('nw',on('net'))*show, R = D.region; if (!NW) { const r = dice(9); NW = {eyes:R.eyes.filter(e => e[1] < 37.665 && e[1] > 37.075 && e[0] > -122.10 && e[0] < -121.34).map(e => ({p:W.at(e[0],e[1],40),car:e[2] === 'c',f:r(),v:.10+.07*r(),h:3+5*r()})),cams:R.cams.map(c => W.at(c[0],c[1],40)),pts:R.pts.map(p => W.at(p[0],p[1],40)),dc:W.at(-121.955,37.372,60),disp:W.at(-121.6545,37.1305,60),oso:W.at(D.first.lon,D.first.lat,40)}; }
+  const n0 = fade('nw',on('net'))*show, yr = fade('yr',on('year'))*show, R = D.region; if (!NW) { const r = dice(9); NW = {eyes:R.eyes.filter(e => e[1] < 37.665 && e[1] > 37.075 && e[0] > -122.10 && e[0] < -121.34).map(e => ({p:W.at(e[0],e[1],40),car:e[2] === 'c',f:r(),v:.10+.07*r(),h:3+5*r()})),cams:R.cams.map(c => W.at(c[0],c[1],40)),pts:R.pts.map(p => W.at(p[0],p[1],40)),dc:W.at(-121.955,37.372,60),disp:W.at(-121.6545,37.1305,60),oso:W.at(D.first.lon,D.first.lat,40)}; }
   const arc = (a,b,f,h) => P([mix(a[0],b[0],f),mix(a[1],b[1],f)+Math.sin(Math.PI*f)*h,mix(a[2],b[2],f)]), curve = (a,b,h,c,w,al,to=1) => { if (al < .02 || to < .01) return; g2.globalAlpha = al; g2.strokeStyle = c; g2.lineWidth = w; g2.lineCap = 'round'; g2.beginPath(); for (let i=0;i<=24;i++) { const p = arc(a,b,i/24*to,h); if (p) g2[i?'lineTo':'moveTo'](p[0],p[1]); } g2.stroke(); g2.globalAlpha = 1; };
-  if (n0 > .02) { const k0 = fade('k0',step === 0)*n0, k1 = fade('k1',step >= 1)*n0, k2 = fade('k2',step >= 2)*n0, slow = (k,on) => mem[k] = calm ? +on : (mem[k]||0)+((on?1:0)-(mem[k]||0))*k60*.35, k3 = slow('k3',step >= 3), k4 = slow('k4',step === 4), a3 = k3*n0, a4 = k4*n0;
+  if (n0 > .02 || yr > .02) { const k0 = fade('k0',step === 0)*n0, k1 = fade('k1',step >= 1)*n0, k2 = fade('k2',step >= 2)*n0, slow = (k,on) => mem[k] = calm ? +on : (mem[k]||0)+((on?1:0)-(mem[k]||0))*k60*.35, k3 = slow('k3',step >= 3), k4 = slow('k4',step === 4), a3 = k3*n0, a4 = k4*n0;
     for (const c of NW.cams) dot(P(c),3.4,T.ink,n0*mix(.35,1,step === 0 ? k0 : 0),T.ring);
     // today: one mountain away, one line of sight
     if (k0 > .02) { track(P(NW.oso),fp,T.ink,2,k0*.8); tag('oso',P(NW.oso),C.lab.oso,k0); curve(NW.oso,NW.disp,7,T.ink,2,k0*.45); }
     // with everyone: satellites pass over, and everything runs to one place
     if (k1 > .02) for (let i=0;i<3;i++) { const f = ((now*.045+i*.34)%1)*2-1, x = -22+i*20+f*4, q = [x,24,f*-46+W.Z(37.36)], e = Math.cos(f*1.5), g = [x-1,.3,q[2]-3]; beam(P(q),P([g[0]-9,g[1],g[2]]),P([g[0]+9,g[1],g[2]]),k1*e*.75); craft(P(q),k1*sm(0,.35,e)); if (i === 1) tag('sat',P(q),C.lab.sat,k1*sm(.3,.7,e),{side:'r'}); if (k2 > .02) for (let j=0;j<3;j++) { const u = (now*.35+j/3)%1, p = P(mix3(q,NW.dc,u)); dot(p,2.4,T.civil,k2*e*Math.sin(Math.PI*u)*.9); } }
-    for (const e of NW.eyes) { dot(P(e.p),e.car ? 2.6 : 2.1,T.civil,k1*.95); if (k2 > .02) for (const o of [0,.035]) { const f = ((now*e.v*1.6+e.f-o)%1+1)%1, u = f*f*(3-2*f); dot(arc(e.p,NW.dc,u,e.h),o ? 1.3 : 2,T.civil,k2*mix(1,.5,a3)*Math.sin(Math.PI*f)*(o ? .5 : .95)); } }
-    if (k2 > .02) { const p = P(NW.dc); pulse(p,11,T.civil,k2,now*1.3); dot(p,10,T.civil,k2,T.ring); tag('dc',p,C.lab.data,k2,{gap:16,side:'t'}); }
+    for (const e of NW.eyes) { dot(P(e.p),e.car ? 2.6 : 2.1,T.civil,Math.max(k1*.95,yr*.55)); if (k2 > .02) for (const o of [0,.035]) { const f = ((now*e.v*1.6+e.f-o)%1+1)%1, u = f*f*(3-2*f); dot(arc(e.p,NW.dc,u,e.h),o ? 1.3 : 2,T.civil,k2*mix(1,.5,a3)*Math.sin(Math.PI*f)*(o ? .5 : .95)); } }
+    { const a = Math.max(k2,yr), p = P(NW.dc); if (yr > .02) year(S,now,yr,arc,curve); pulse(p,11,T.civil,a,now*1.3); dot(p,10,T.civil,a,T.ring); tag('dc',p,C.lab.data,a,{gap:16,side:'t'}); if (yr > .02) { const q = P(NW.disp), u = Math.max(yr,a3); dot(q,10,T.fire,u,T.ring); tag('disp',q,C.lab.disp,yr,{gap:16,side:'b',short:C.lab.disp2}); } }
     // one alarm, one decision, and the stations it picks; then they roll, by the roads they would really take
     if (a3 > .02) { const g1 = sm(0,.35,k3), g3 = sm(.4,.8,k3), u = (now*.5)%1, dim = mix(1,.35,k4); curve(NW.dc,NW.disp,5,T.fire,4,a3*dim,g1); dot(arc(NW.dc,NW.disp,u,5),5,T.fire,a3*g1*dim*Math.sin(Math.PI*u),T.ring);
       D.st.forEach((s,i) => { const q = W.at(s.lon,s.lat,50); curve(NW.disp,q,4,T.fire,1.6,a3*g3*.8*mix(1,.25,k4),sm(.4+i*.05,.7+i*.05,k3)); dot(P(q),5.5,T.fire,a3*g3,T.ring); tag('ns'+i,P(q),s.k,a3*g3*(i < 2 ? 1 : 1-k4),{short:s.k.replace('San José ',''),side:['l','r','t','l','b'][i]}); });
       const p = P(NW.disp), on2 = sm(.15,.4,k3); dot(p,10,T.fire,a3*on2,T.ring); tag('disp',p,C.lab.disp,a3*on2,{gap:16,side:'b',short:C.lab.disp2});
       if (a4 > .02) { D.st.forEach((s,i) => { const f = (now*.055+i*.13)%1; dot(P(routeL[i].at(f),30),4.5,T.ring,a4*sm(0,.05,f)*sm(1,.95,f),T.fire); }); const f = (now*.09)%1, al = W.at(...D.alma,60), h = arc(al,ig,f,4); dot(h,6,T.fire,a4*Math.sin(Math.PI*f),T.ring); tag('nh',h,C.lab.heli,a4*sm(0,.2,f)*sm(1,.8,f)); } }
-    dot(fp,7,T.fire,n0,T.ring); pulse(fp,8,T.fire,n0,now); tag('fire3',fp,C.lab.fire,n0,{side:'r'}); }
+    if (n0 > .02) { dot(fp,7,T.fire,n0,T.ring); pulse(fp,8,T.fire,n0,now); tag('fire3',fp,C.lab.fire,n0,{side:'r'}); } }
   // the land one driver watched, and the real fires that began there
-  const y0 = fade('yo',on('note','me'))*show; if (y0 > .02) { let mk = 0; for (let i=0;i<8;i++) if (on('note') ? i === 6 : shown(i)) mk |= 1<<i; NW.pts.forEach((p,i) => { const h = D.region.pts[i][2]&mk; if (!on('note')) dot(P(p),h ? 5.5 : 2.6,h ? T.fire : T.ink,y0*(h ? 1 : .38),h ? T.ring : ''); }); if (on('note')) { dot(fp,7,T.fire,y0,T.ring); tag('yf',fp,'Isabel Creek',y0); } }
+  const y0 = fade('yo',on('note','me'))*show; if (y0 > .02) { let mk = 0; for (let i=0;i<9;i++) if (on('note') ? i === 6 : shown(i)) mk |= 1<<i; NW.pts.forEach((p,i) => { const h = D.region.pts[i][2]&mk; if (!on('note')) dot(P(p),h ? 5.5 : 2.6,h ? T.fire : T.ink,y0*(h ? 1 : .38),h ? T.ring : ''); }); if (on('note')) { dot(fp,7,T.fire,y0,T.ring); tag('yf',fp,'Isabel Creek',y0); } }
   const e0 = fade('pl',on('planet'))*show; if (e0 > .02 && Qn) { for (let i=0;i<SATS;i++) { const v = V.sw[i]; if (v < .05) continue; const w = V.perch(i,Qn,K.eye), p = w && P(w); if (!p) continue; const big = i%13 === 0 && mode === 0; if (big) { craft(p,e0*v,.8); tag('ps'+i,p,C.lab.sat,e0*sm(.40,.28,Math.hypot(p[0]-S.R.x,p[1]-S.R.y)/Math.min(S.R.w,S.R.h)),{gap:12}); } else dot(p,2.2,T.ring,e0*v*.95,T.civil); } }
+}
+// every fire of the year in its turn: who has it in sight, what runs to the data center, and the one alarm that leaves
+function year(S,now,a,arc,curve) {
+  const F = D.w.year.fires; if (!NW.year) NW.year = F.map(f => { const p = W.at(f[0],f[1],40), n = Math.round(mix(1,9,cl(Math.log10(Math.max(1,f[5]))/3.2))); return {p,eyes:NW.eyes.map(e => [Math.hypot(e.p[0]-p[0],e.p[2]-p[2]),e]).sort((x,y) => x[0]-y[0]).slice(0,n).map(x => x[1])}; });
+  NW.year.forEach((y,i) => { const on = fade('y'+i,i === fireN), past = i < fireN, p = P(y.p); if (past || on > .02) dot(p,mix(2.6,7,on),T.fire,a*mix(.85,1,on),on > .3 ? T.ring : ''); if (on < .02) return;
+    for (const e of y.eyes) { track(P(e.p),p,T.civil,1.5,a*on*.8); curve(e.p,NW.dc,e.h,T.civil,1,a*on*.35); const u = (now*.55+e.f)%1; dot(arc(e.p,NW.dc,u,e.h),2,T.civil,a*on*Math.sin(Math.PI*u)); }
+    curve(NW.dc,NW.disp,5,T.fire,3.5,a*on); const u = (now*.7)%1; dot(arc(NW.dc,NW.disp,u,5),5,T.fire,a*on*Math.sin(Math.PI*u),T.ring); pulse(p,8,T.fire,a*on,now); tag('yn'+i,p,F[i][2],a*on,{side:'r'}); });
 }
 function overlay(S,now) {
   g2.setTransform(dpr,0,0,dpr,0,0); g2.clearRect(0,0,vw,vh); const id = free ? 'free' : S.id, on = (...a) => a.includes(id), m = S.m, clear = 1-sm(0,.35,eyeT), show = (1-S.grid)*clear, floor = wide || free ? vh-40 : S.top-52, ig = W.IG, smoke = [ig[0],ig[1]+Math.min(.34,W.top(m)*.55),ig[2]];
@@ -206,17 +220,19 @@ function overlay(S,now) {
     const na = fade('net',S.net > .5)*show; if (na > .02) { if (!netPts) { const r = dice(11); netPts = {cars:Array.from({length:26},(_,i) => [i/26,(i%2?1:-1)*(.0007+.0004*(i%5)/5)]),phones:Array.from({length:110},() => { const b = D.bld[(r()*D.bld.length)|0]; return W.at(b[0]+(r()-.5)*.012,b[1]+(r()-.5)*.012,5); })}; }
       for (const p of netPts.phones) dot(P(p),1.8,T.civil,na*.8); for (const [f,v] of netPts.cars) dot(P(W.road.at((((f+v*now)%1)+1)%1),3),3,T.civil,na); for (let i=0;i<3;i++) { const f = (now*.02+i*.37)%1; dot(P([mix(8,-8,f),3.6+i*.5,-5+i*4.2]),3,T.civil,na*Math.sin(Math.PI*f)); } }
     // lines of sight
-    const who = {rider:['car','moto'],center:['car','moto','drone','phone'],stay:['moto','phone','plane','hiker','lick'],free:D.eyes.map(e => e.k)}[id]||[], fp = P(ig), sp = P(smoke);
-    for (const e of [...D.eyes,{...D.lick,k:'lick',err:1}]) { const seenYet = id === 'center' ? S.q > .04+.05*who.indexOf(e.k) : m >= e.m-.2, a = fade('w'+e.k,who.includes(e.k) && seenYet && !(id === 'free' && m > 14))*show; if (a < .02) continue;
+    const who = {rider:['car','moto'],same:[KINDS[kind]],center:['car','moto','drone','phone'],stay:['moto','phone','plane','hiker','lick'],free:D.eyes.map(e => e.k)}[id]||[], fp = P(ig), sp = P(smoke);
+    for (const e of [...D.eyes,{...D.lick,k:'lick',err:1}]) { const seenYet = id === 'same' || (id === 'center' ? S.q > .04+.05*who.indexOf(e.k) : m >= e.m-.2), a = fade('w'+e.k,who.includes(e.k) && seenYet && !(id === 'free' && m > 14))*show; if (a < .02) continue;
       const s = seat(e.k), p = P(s), dx = ig[0]-s[0], dz = ig[2]-s[2], er = Math.tan(e.err*Math.PI/180), q = x => P([ig[0]-dz*er*x+dx*.05,ig[1]+.02,ig[2]+dx*er*x+dz*.05]), e1 = q(1), e2 = q(-1), col = e.k === 'lick' ? T.ink : T.civil; if (!p) continue;
       if (e1 && e2 && id !== 'stay') { g2.globalAlpha = a*.24; g2.fillStyle = T.civil; g2.beginPath(); g2.moveTo(p[0],p[1]); g2.lineTo(mix(p[0],e1[0],a),mix(p[1],e1[1],a)); g2.lineTo(mix(p[0],e2[0],a),mix(p[1],e2[1],a)); g2.fill(); g2.globalAlpha = 1; }
       const end = id === 'stay' ? sp : fp; if (end) track(p,[mix(p[0],end[0],a),mix(p[1],end[1],a)],col,2,a*.9); dot(p,6,col,a,T.ring); if (id !== 'alarm') tag('w'+e.k,p,C.names[e.k],a); }
+    { const o = fade('kin',on('same'))*show; if (o > .02) for (const k of KINDS) if (k !== 'sat' && k !== KINDS[kind]) dot(P(seat(k)),3.5,T.civil,o*.75,T.ring); }
+    { const o = fade('orbit',on('same') && KINDS[kind] === 'sat')*show; if (o > .02) { const q = P([ig[0]-3.1,ig[1]+3.4,ig[2]-1.6]); beam(q,P([ig[0]-.34,ig[1],ig[2]]),P([ig[0]+.34,ig[1],ig[2]]),o); craft(q,o); tag('orb',q,C.lab.sat,o,{side:'r'}); } }
     // what each of them sends flies to the place named beside the hour
     const da = fade('fly',on('center'))*show*(1-sm(.62,.78,S.q)); if (da > .02) { const c = $('clock').getBoundingClientRect(), tx = c.right-14, ty = c.bottom-10; [...who.map(k => P(seat(k))),...WRONG.map(w => P(W.at(...w,4)))].forEach((p,i) => { if (!p) return; for (let j=0;j<4;j++) { const f = (now*.22+i*.137+j/4)%1, a = da*sm(.04+i*.03,.12+i*.03,S.q+.02)*Math.sin(Math.PI*f), e = f*f*(3-2*f), mx = mix(p[0],tx,.5), my = Math.min(p[1],ty)-18-i*5, x = (1-e)*(1-e)*p[0]+2*e*(1-e)*mx+e*e*tx, y = (1-e)*(1-e)*p[1]+2*e*(1-e)*my+e*e*ty; dot([x,y],2.6,T.civil,a); } }); }
     // what looked like smoke and was not
     const fa = fade('no',on('center'))*show; if (fa > .02) WRONG.forEach((w,i) => { const c = sm(.26+i*.07,.32+i*.07,S.q), a = fa*sm(.02+i*.02,.08+i*.02,S.q)*(1-sm(.36+i*.07,.44+i*.07,S.q)), p = P(W.at(...w,4)); dot(p,6,T.civil,a*(1-c*.5),T.ring); tag('no'+i,p,C.lab.no[i],a,{cut:c}); });
     // the fire, while it is too small to see
-    const f0 = fade('f0',on('start','alone','all','rider','center') || id === 'free' && m < 9)*show; dot(fp,6,T.fire,f0,T.ring); if (on('start','alone','center')) { tag('fire',fp,C.lab.fire,f0,{side:'b'}); } if (on('start','rider','center')) pulse(fp,8,T.fire,f0,now);
+    const f0 = fade('f0',on('start','alone','all','rider','same','center') || id === 'free' && m < 9)*show; dot(fp,6,T.fire,f0,T.ring); if (on('start','alone','same','center')) { tag('fire',fp,C.lab.fire,f0,{side:'b'}); } if (on('start','rider','same','center')) pulse(fp,8,T.fire,f0,now);
     const la = fade('lk',on('alone'))*show, lp = P(seat('lick')); dot(lp,6,T.ink,la,T.ring); tag('lk',lp,C.names.lick,la);
     // who goes
     const ra = fade('rt',on('team'))*show; if (ra > .02) D.st.forEach((s,i) => { const go = mem['r'+i]||0, p = P(W.at(s.lon,s.lat,40)); dot(p,go > .05 ? 7 : 5,go > .05 ? T.fire : T.surface,ra,go > .05 ? T.ring : T.ink2); tag('st'+i,p,i <= dose ? s.k+', '+hm(s.m) : s.k,ra*(i <= dose ? 1 : .8),{short:s.k.replace('San José ',''),side:['b','t','r','t','b'][i]}); });
@@ -253,12 +269,12 @@ function frame(ts) {
   requestAnimationFrame(frame); if (!off.length) return; if (ts-moved > 1500 && (skip = !skip)) return; const dt = Math.min(80,ts-tl); tl = ts; const now = calm ? 4 : (ts-t0)/1000, y = story.scrollTop, kf = ms => calm ? 1 : 1-Math.exp(-dt/ms); k60 = kf(150);
   ys += (y-ys)*kf(85); if (Math.abs(y-ys) < .3) ys = y; off.forEach((o,i) => { tops[i] += (o.open-tops[i])*kf(120); });
   if (y !== lastY || eyeK || free || tops.some((v,i) => Math.abs(v-off[i].open) > 1)) { moved = ts; lastY = y; }
-  S = read(ys); drive(S); mem.crowd = calm ? crowd : (mem.crowd||0)+(crowd-(mem.crowd||0))*k60; S.mode = mix((mem.stp||0)*2,mem.crowd,Math.min(1,S.embers+S.globe)); S.gmode = mem.mode||0; fade('mode',mode === 1); fade('stp',step >= 1); const tw = fade('plan',plan === 1); if (S.A.id === 'plans' && S.t < .5 || S.id === 'plans') S.iq = tw; const top = Math.round(S.top)+'px'; if (top !== lastTop) { $('veil').style.setProperty('--t',top); $('cap').style.opacity = wide ? 0 : 1-sm(24,120,S.top); lastTop = top; }
+  S = read(ys); drive(S); mem.crowd = calm ? crowd : (mem.crowd||0)+(crowd-(mem.crowd||0))*k60; S.mode = mix(mix((mem.stp||0)*2,2,S.full),mem.crowd,Math.min(1,S.embers+S.globe)); S.gmode = mem.mode||0; fade('mode',mode === 1); fade('stp',step >= 1); const tw = fade('plan',plan === 1); if (S.A.id === 'plans' && S.t < .5 || S.id === 'plans') S.iq = tw; const top = Math.round(S.top)+'px'; if (top !== lastTop) { $('veil').style.setProperty('--t',top); $('cap').style.opacity = wide ? 0 : 1-sm(24,120,S.top); lastTop = top; }
   { const ia = scn.indexOf(S.A); secs.forEach((e,i) => { const v = i === ia ? 1-sm(.02,.30,S.u) : i === ia+1 ? off[i].me ? 1 : sm(.45,.90,S.u) : 1, r = Math.round(v*50)/50; if (dim[i] !== r) { e.style.opacity = r; dim[i] = r; } }); } const gv = body.classList.contains('away') ? 0 : +(1-S.grid).toFixed(2); if (gv !== lastVeil) { $('veil').style.opacity = gv; lastVeil = gv; }
   eyeT += ((eyeK && !leaving?1:0)-eyeT)*kf(260); if (leaving && eyeT < .015) { eyeK = null; leaving = false; eyeT = 0; }
   if (free) S = {...S,...ZERO,id:'free',m:freeM,t:0,q:0,top:vh-150,frame:vh-150};
   S.mm = eyeK ? mix(S.m,Math.max(eyeK === 'lick' ? 6 : eyeOf(eyeK).m+2.5,S.m),sm(0,1,eyeT)) : S.m;
-  const sc = C.sect[S.i], where = sc.at, tc = sc.clock, season = calm ? .62 : (now*.045+.5)%1, month = Math.floor(season*12), ck = free || eyeK ? hm(S.mm) : tc ? (typeof tc[0] === 'function' ? tc[0](Math.max(1,Math.round(S.mins)),month) : tc[0])+'|'+tc[1] : where ? hm(S.m)+'|'+where : ''; if (ck !== lastClock) { const c = $('clock'); if (ck) { const [a,b] = ck.split('|'); c.children[0].textContent = a; c.children[1].textContent = b||''; c.children[1].hidden = !b; } c.classList.toggle('on',!!ck); $('name').classList.toggle('on',!ck); lastClock = ck; } const inApp = !!S.cover; if (inApp !== lastApp) { body.classList.toggle('inapp',inApp); lastApp = inApp; }
+  const sc = C.sect[S.i], where = sc.at, tc = sc.clock, season = calm ? .62 : (now*.045+.5)%1, month = Math.floor(season*12), ck = free || eyeK ? hm(S.mm) : tc ? (typeof tc[0] === 'function' ? tc[0](sc.id === 'year' ? fireN : Math.max(1,Math.round(S.mins)),month) : tc[0])+'|'+tc[1] : where ? hm(S.m)+'|'+where : ''; if (ck !== lastClock) { const c = $('clock'); if (ck) { const [a,b] = ck.split('|'); c.children[0].textContent = a; c.children[1].textContent = b||''; c.children[1].hidden = !b; } c.classList.toggle('on',!!ck); $('name').classList.toggle('on',!ck); hereW = $(ck ? 'clock' : 'name').offsetWidth; lastClock = ck; } const inApp = !!S.cover; if (inApp !== lastApp) { body.classList.toggle('inapp',inApp); lastApp = inApp; }
   live(S); if (!W || (S.top < 2 || S.blind) && !eyeK && !free) return;
   let c = free ? orbit({c:W.at(-121.6070,37.3540),r:1.35*orb.z,az:orb.az,el:orb.el},open(vh-120)) : view(S), [ox,oy] = free ? [0,.08] : shift(S.R); const e = sm(0,1,eyeT); if (eyeK) { c = blend(c,through(eyeK),eyeT); ox = mix(ox,0,e); oy = mix(oy,0,e); }
   const inEye = !free && (S.A.eye || S.B.eye && S.t > .5) || e > .5; if (!inEye) c.eye[1] = Math.max(c.eye[1],W.ground(c.eye[0],c.eye[2])+.05);
@@ -268,32 +284,48 @@ function frame(ts) {
   const near1 = Math.max(e,free ? 0 : (S.A.eye ? 1-S.t : 0)+(S.B.eye ? S.t : 0));
   const st = {see:S.see,a:S.a,b:S.b,wa:S.wa*(1-e),wb:mix(S.wb,1,0),m:S.mm,wide:S.wide,mode:S.mode,gmode:S.gmode,mins:S.mins,you:S.you,yw:week(S),stw:far,gw,embers:S.embers,hot:T.hot,season,ink:S.ink*(1-e),iso:[S.i1,S.i2,S.iq,S.iso*(1-e)],fogk:inEye ? .035 : Math.min(.034,.30/(K.d+6)),haze:mix3(T.haze,T.eyeHaze,near1),sky:mix3(T.sky,T.eyeSky,near1),dark:T.dark,cssH:vh,lines,low:inEye,smoke:1,roadW:S.ink > .5 ? 2 : 2.4,ghost:S.ghost}; if (eyeK) st.see = Math.max(st.see,e);
   if (gw > .001) { const p = PLACES[C.sect[at_('planet')].place[place][0]], k = S.globe*S.globe, on = S.id === 'planet' && S.t < .5; if (!calm && on && !grab) drag += dt*.0035; const tl2 = p ? p[0] : W.lon0+26, la = p ? p[1] : 12; if (p) drag *= 1-kf(500); turnLon += ((((tl2+drag-W.lon0-turnLon)%360)+540)%360-180)*kf(520); turnLat += (la-W.lat0-turnLat)*kf(520); Qn = st.Q = V.frame(W.lon0+turnLon*k,W.lat0+turnLat*k); V.sats(now*1.5,S.gmode); }
-  const gr = S.grid*(1-e); if (gr < .995) W.draw(K,st,now,gcv.width,gcv.height);
+  cut(); const gr = S.grid*(1-e); if (gr < .995) W.draw(K,st,now,gcv.width,gcv.height);
   if (gr > .01) { W.hang(0,0,vw,vh,vw,vh,{c:T.haze,a:gr < .995 ? sm(0,.8,gr) : 1}); const px = dpr*scale; VIEWS.forEach((k,i) => { const b = paneBox(i,S.frame), w = Math.round(b[2]*px), h = Math.round(Math.max(40,(off[1].open-head-24-16*(ROWS-1))/ROWS)*px), ph = wide ? Math.round(b[3]*px) : h; if (!panes[i]) panes[i] = W.pane(w,ph); });
-    const n = panes.some(p => !p.done) ? VIEWS.length : 1; for (let j=0;j<n;j++) { const i = turnOf = (turnOf+1)%VIEWS.length, p = panes[i]; p.paint(W.camera({...paneCam(VIEWS[i],now),asp:p.W/p.H}),{...ZERO,see:1,m:0,fogk:VIEWS[i] === 'sat' ? .0012 : VIEWS[i] === 'plane' ? .03 : .035,haze:T.dayHaze,sky:T.daySky,dark:0,cssH:p.H/px,low:1,wood:1,deck:VIEWS[i] === 'car',roadW:2},now); p.done = 1; }
+    const n = panes.some(p => !p.done) ? VIEWS.length : 1; for (let j=0;j<n;j++) { const i = turnOf = (turnOf+1)%VIEWS.length, p = panes[i]; p.paint(W.camera({...paneCam(VIEWS[i],now),asp:p.W/p.H}),{...ZERO,see:1,m:0,fogk:VIEWS[i] === 'sat' ? .0012 : VIEWS[i] === 'plane' ? .03 : .035,haze:T.dayHaze,sky:T.daySky,dark:0,cssH:p.H/px,low:1,wood:1,deck:VIEWS[i] === 'car' || VIEWS[i] === 'helmet',roadW:2},now); p.done = 1; }
     panes.forEach((p,i) => { const b = paneBox(i,S.frame); W.hang(b[0],b[1],b[2],wide ? b[3] : p.H/px,vw,vh,{t:p.t,a:sm(.35,1,gr),rad:16}); }); }
   overlay(S,now);
   if (!window.__still) { slow = slow*.95+(ts-moved > 1500 ? dt/2 : dt)*.05; if (slow > 30 && scale > .55 && ts-t0 > 4000) { scale *= .85; slow = 16; size(); } }          // older phones: fewer pixels, same story
 }
 // where the globe turns to
 const PLACES = {ca:[-119.5,37],pt:[-8,39.6],am:[-58,-6],af:[24,-12],au:[134,-25],si:[100,58]};
-const ywv = new Float32Array(8); let lastNow = 0;
-const week = S => { const only = S.id === 'note'; for (let i=0;i<8;i++) { const g = only ? i === 6 : shown(i); ywv[i] = calm ? +g : ywv[i]+((g?1:0)-ywv[i])*k60*.7; } return ywv; };
+const ywv = new Float32Array(10); let lastNow = 0;
+const week = S => { const only = S.id === 'note'; for (let i=0;i<9;i++) { const g = only ? i === 6 : shown(i); ywv[i] = calm ? +g : ywv[i]+((g?1:0)-ywv[i])*k60*.7; } return ywv; };
 // numbers that follow the scroll: the two engines on the curve, and how many fires are in sight by now
 function live(S) {
   if (S.id === 'cmp') { const t = Math.round(S.m/SPAN*400)/4; if (t !== lastPlay) { const e = story.querySelector('.race'); e.style.setProperty('--t',t+'%'); e.classList.toggle('a',S.m >= D.arr); e.classList.toggle('b',S.m >= D.late); lastPlay = t; } }
+  if (S.A.id === 'year' || S.B.id === 'year') skyline();
   if (S.id === 'state') { const a = C.sect[S.i].bars.map(x => Math.round(along(x[1],cl(S.mins,0,29)))), k = a.join(); if (k !== lastBars) { story.querySelectorAll('.kpis b').forEach((e,i) => { e.textContent = a[i]; }); lastBars = k; } }
+}
+// one blue bar for each fire, as tall as the cameras that had it in sight; one red dot for the alarm it became
+let skyW = 0;
+function skyline() {
+  const e = story.querySelector('.skyline'), c = e.firstElementChild, w = e.clientWidth, h = e.clientHeight, F = D.w.year.fires, n = F.length, g = w/n, k = 'skl', v = mem[k] = calm || mem[k] == null ? fireN : mem[k]+(fireN-mem[k])*k60*1.6; if (!w) return;
+  if (c.width !== Math.round(w*dpr)) { c.width = Math.round(w*dpr); c.height = Math.round(h*dpr); skyW = 0; } const key = v.toFixed(2)+T.civil+T.page; if (key === skyW) return; skyW = key;
+  const x = c.getContext('2d'), base = h-20, top = D.w.year.most, px = v => Math.round(v*dpr)/dpr; x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
+  F.forEach((f,i) => { const d = Math.abs(i-v), on = cl(1-d), l = px(i*g), r = Math.max(l+1/dpr,px((i+1)*g-Math.min(1,g*.34))), y = Math.max(2,f[5]/top*(base-4)); x.globalAlpha = i <= v+.5 ? mix(.62,1,on) : .2; x.fillStyle = T.civil; x.beginPath(); x.roundRect(l-on*1.2,base-y,r-l+on*2.4,y,[Math.min(2,(r-l)/2),Math.min(2,(r-l)/2),0,0]); x.fill(); x.globalAlpha = i <= v+.5 ? 1 : .2; x.fillStyle = T.fire; x.beginPath(); x.arc((l+r)/2,base+10,mix(Math.min(1.5,g*.42),4.5,on),0,7); x.fill(); });
+}
+function tell() {                                             // the numbers and the name beside the chart
+  const e = story.querySelector('.year'), s = C.sect[at_('year')], F = D.w.year.fires; if (!e || lastFire === fireN) return; lastFire = fireN; let t = 0; for (let i=0;i<=fireN;i++) t += F[i][5];
+  const o = s.one(F[fireN]), q = e.querySelector('.one').children; e.querySelector('[data-sum]').textContent = s.big(t); e.querySelector('[data-alarms]').textContent = fireN+1; q[0].textContent = o[0]; q[1].textContent = o[1]; q[2].textContent = o[2]; e.querySelector('[data-alarms]').nextElementSibling.textContent = s.k[fireN ? 1 : 2];
+  const k = e.querySelector('.skyline'); k.setAttribute('aria-valuenow',fireN+1); k.setAttribute('aria-valuetext',[o[0],s.clock[0](fireN),o[1],o[2]].filter(Boolean).join(', '));
 }
 // scrolling also moves the controls, until a finger does
 function drive(S) {
-  const here = S.id; if (held && held !== here) held = ''; if (here !== 'planet') grab = false; if (held === here) return;
+  const here = S.id; if (held && held !== here || held === 'year' && !sky && Math.abs(story.scrollTop-heldY) > 40) held = ''; if (here !== 'planet') grab = false; if (held === here) return;
+  if (here === 'year') { const d = cl((S.q-.03)/.9)*365, F = D.w.year.fires; let i = 0; while (i < F.length-1 && F[i+1][4] <= d) i++; fireN = i; tell(); }
+  if (here === 'same') pick('kind',Math.min(KINDS.length-1,Math.floor(cl((S.q-.04)/.88)*(KINDS.length-.01))),false);
   if (here === 'center') { const n = S.q < .24 ? 1 : S.q < .6 ? 2 : 3; if (n !== stepN) { stepN = n; [...story.querySelector('.center .rows').children].forEach((e,i) => e.classList.toggle('off',i >= n)); } }
   if (here === 'team') pick('dose',Math.min(4,Math.floor(cl((S.q-.06)/.8)*4.99)),false); if (here === 'plans') pick('plan',S.q > .5 ? 1 : 0,false); if (here === 'net') pick('step',Math.min(4,Math.floor(cl((S.q-.04)/.9)*4.99)),false); if (here === 'state') pick('crowd',S.q > .70 ? 2 : S.q > .42 ? 1 : 0,false); if (here === 'planet') pick('mode',S.q > .22 ? 1 : 0,false);
 }
 function pick(w,i,hand) {
-  if (hand) held = S.id; const was = {dose,plan,step,mode,crowd,place}[w]; if (was === i) return; if (w === 'dose') dose = i; else if (w === 'plan') plan = i; else if (w === 'step') step = i; else if (w === 'mode') mode = i; else if (w === 'crowd') crowd = i; else { place = i; drag = 0; grab = false; if (i && !mode) pick('mode',1,false); }
-  for (const e of story.querySelectorAll(`[data-seg=${w}]`)) { e.style.setProperty('--k',i); [...e.children].forEach((b,j) => b.setAttribute('aria-checked',j===i)); if (w === 'place') e.scrollTo({left:e.children[i].offsetLeft-e.offsetWidth/2+e.children[i].offsetWidth/2,behavior:calm?'auto':'smooth'}); }
-  const p = story.querySelector(`[data-swap=${w}]`); if (p) [...p.children].forEach((b,j) => b.classList.toggle('on',j===i));
+  if (hand) held = S.id; const was = {dose,plan,step,mode,crowd,place,kind}[w]; if (was === i) return; if (w === 'dose') dose = i; else if (w === 'kind') kind = i; else if (w === 'plan') plan = i; else if (w === 'step') step = i; else if (w === 'mode') mode = i; else if (w === 'crowd') crowd = i; else { place = i; drag = 0; grab = false; if (i && !mode) pick('mode',1,false); }
+  for (const e of story.querySelectorAll(`[data-seg=${w}]`)) { e.style.setProperty('--k',i); [...e.children].forEach((b,j) => b.setAttribute('aria-checked',j===i)); if (w === 'place' || w === 'kind') e.scrollTo({left:e.children[i].offsetLeft-e.offsetWidth/2+e.children[i].offsetWidth/2,behavior:calm?'auto':'smooth'}); }
+  for (const p of story.querySelectorAll(`[data-swap=${w}]`)) [...p.children].forEach((b,j) => b.classList.toggle('on',j===i));
 }
 function decide(i) { choice = choice === i ? -1 : i; const s = C.sect.find(x => x.id === 'alarm'), b = story.querySelectorAll('[data-choice]'); b.forEach((x,j) => { x.classList.toggle('gone',choice >= 0 && choice !== j); x.innerHTML = choice === j ? CHECK+[s.no,s.yes][j][1] : [s.no,s.yes][j][0]; }); [...story.querySelector('[data-swap=ask]').children].forEach((p,j) => p.classList.toggle('on',j === choice+1)); }
 // the corner opens into a list of places to go
@@ -303,16 +335,22 @@ function unlook() { leaving = true; $('eye').hidden = true; if (free) $('free').
 function roam(v) { if (v && !W) return; free = v; body.classList.toggle('away',v); $('free').hidden = !v; if (v) { orb = {az:.1,el:.8,z:1}; $('free').querySelector('input').value = freeM; } else story.focus({preventScroll:true}); }
 
 // what really leaves the car: the smoke, cut out of its own picture
-function crop() { const c = $('crop'), c2 = $('crop2'); if (!c || !W) return; const p = W.pane(192,192), ig = W.IG, K2 = W.camera({eye:seat('car'),tar:[ig[0],ig[1]+W.top(1)*.62,ig[2]],fov:.052,asp:1,near:.02}); p.paint(K2,{...ZERO,see:1,m:1.05,fogk:.02,haze:T.dayHaze,sky:T.daySky,dark:0,low:1,wood:1,cssH:192},6.5); const o = p.read(); for (const x of [c,c2]) if (x) x.getContext('2d').putImageData(o,0,0); p.free(); }
+function crop() { const c = $('crop'), c2 = $('crop2'); if (!c || !W) return; const p = W.pane(192,192), ig = W.IG, K2 = W.camera({eye:seat('car'),tar:[ig[0],ig[1]+W.top(1)*.62,ig[2]],fov:.052,asp:1,near:.02}); p.paint(K2,{...ZERO,see:1,m:1.05,fogk:.02,haze:T.dayHaze,sky:T.daySky,dark:0,low:1,wood:1,cssH:192},6.5); const o = p.read(); for (const x of [c,c2]) if (x) x.getContext('2d').putImageData(o,0,0);  p.free(); KINDS.forEach(paste); }
+const cuts = {}, paste = k => { const e = story.querySelector(`[data-crop=${k}]`); if (e && cuts[k]) e.getContext('2d').putImageData(cuts[k],0,0); };
+// one picture a frame, once the scene that shows them is near
+function cut() { const k = Math.abs(S.i-at_('same')) < 4 && KINDS.find(k => !cuts[k]); if (!k) return; const p = W.pane(192,192), ig = W.IG, sat = k === 'sat', v = sat ? null : eyeOf(k), m = sat ? SKY : v.m+.35, H = W.top(m), low = sat ? 0 : Math.min(H*.8,v.need/1000*EX), u = low/H, y = ig[1]+mix(low,H,.5-.34*u); p.paint(W.camera(sat ? {eye:[ig[0]-.02,60,ig[2]+5],tar:[ig[0]+.05,ig[1]+.04,ig[2]-.02],fov:.0062,asp:1,near:12} : {eye:seat(k),tar:[ig[0]+H*.10,y,ig[2]],fov:Math.max(.03,(H-low)*(1.5+1.1*u)/Math.hypot(...sub(seat(k),ig))),asp:1,near:.02}),{...ZERO,see:1,m,fogk:sat ? .001 : .02,haze:T.dayHaze,sky:T.daySky,dark:0,low:1,wood:1,cssH:192},6.5); cuts[k] = p.read(); p.free(); paste(k); }
 
 // ---------------------------------------------------------------- hands
 addEventListener('keydown',() => { keys = true; },true); addEventListener('pointerdown',() => { keys = false; },true);
 document.addEventListener('click',e => { const b = e.target.closest('button'), n = $('nav'); if (b && b.id === 'here') return menu(n.hidden); if (!n.hidden && (!n.contains(e.target) || b)) { menu(false); if (!b || b.classList.contains('x')) return; } if (!b) return; const d = b.dataset; if (d.go) go(d.go); else if (d.own) { own[d.own] = !own[d.own]; mine(); } else if (d.day) { day = day === +d.day ? -1 : +d.day; mine(); } else if (d.eye) look(d.eye); else if (d.choice) decide(+d.choice); else if ('free' in d) roam(true); else if (b.parentNode.dataset.seg) pick(b.parentNode.dataset.seg,+d.i,true); else if (b.classList.contains('x')) b.parentNode.id === 'eye' ? unlook() : roam(false); });
-addEventListener('keydown',e => { if (e.key === 'Escape') { if (!$('nav').hidden) menu(false); else if (eyeK) unlook(); else if (free) roam(false); } const r = e.target.closest && e.target.closest('[data-seg]'); if (r && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); const n = r.children.length, i = ({dose,plan,step,mode,crowd,place}[r.dataset.seg]+(e.key === 'ArrowRight'?1:n-1))%n; pick(r.dataset.seg,i,true); r.children[i].focus(); } });
+addEventListener('keydown',e => { if (e.key === 'Escape') { if (!$('nav').hidden) menu(false); else if (eyeK) unlook(); else if (free) roam(false); } const r = e.target.closest && e.target.closest('[data-seg]'); if (r && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); const n = r.children.length, i = ({dose,plan,step,mode,crowd,place,kind}[r.dataset.seg]+(e.key === 'ArrowRight'?1:n-1))%n; pick(r.dataset.seg,i,true); r.children[i].focus(); } });
 $('free').querySelector('input').oninput = e => { freeM = +e.target.value; };
 const keep = f => { dim = []; const i = S ? S.A ? scn.indexOf(S.A) : 0 : 0, o = off[i], r = o ? (story.scrollTop-o.top)/o.h : 0; f(); measure(); story.scrollTop = ys = off[i].top+r*off[i].h; lastClock = null; lastTop = ''; };
 $('lang').onclick = () => { L = L === 'pt' ? 'en' : 'pt'; try { localStorage.setItem('lookout-lang',L); } catch(e) { } C = COPY(L); keep(page); for (const k in mem) if (k[0] === '@') delete mem[k]; if (eyeK) { const t = C.eye(eyeK,eyeOf(eyeK)); $('eye').querySelector('b').textContent = t[0]; $('eye').querySelector('p span').textContent = t[1]; } };
 addEventListener('resize',() => keep(size)); if (document.fonts) document.fonts.ready.then(measure);
+const along2 = e => { const k = story.querySelector('.skyline'), r = k.getBoundingClientRect(); held = 'year'; heldY = story.scrollTop; const i = Math.round(cl((e.clientX-r.left)/r.width)*(D.w.year.fires.length-1)); if (i !== fireN) { fireN = i; tell(); try { navigator.vibrate(3); } catch(x) { } } }; let sky = null;
+story.addEventListener('pointerdown',e => { sky = e.target.closest('.skyline') && S.id === 'year' ? {x:e.clientX,on:false} : null; }); story.addEventListener('pointermove',e => { if (!sky || !(e.buttons || e.pointerType === 'touch')) return; if (Math.abs(e.clientX-sky.x) > 6) sky.on = true; if (sky.on) along2(e); }); story.addEventListener('pointerup',e => { if (sky) along2(e); sky = null; }); story.addEventListener('pointercancel',() => { sky = null; });
+addEventListener('keydown',e => { const d = {ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key]; if (!d || !e.target.classList || !e.target.classList.contains('skyline')) return; e.preventDefault(); held = 'year'; heldY = story.scrollTop; fireN = cl(fireN+d,0,D.w.year.fires.length-1); tell(); });
 let px0 = null; story.addEventListener('pointerdown',e => { px0 = S && S.id === 'planet' && !e.target.closest('button,.chips') ? e.clientX : null; }); story.addEventListener('pointermove',e => { if (px0 == null || !(e.buttons || e.pointerType === 'touch')) return; drag -= (e.clientX-px0)*.35; px0 = e.clientX; grab = true; }); for (const n of ['pointerup','pointercancel']) story.addEventListener(n,() => { px0 = null; });
 const pts = new Map(); let pin = 0;
 gcv.addEventListener('pointerdown',e => { if (!free || eyeK) return; pts.set(e.pointerId,[e.clientX,e.clientY]); gcv.setPointerCapture(e.pointerId); pin = 0; });

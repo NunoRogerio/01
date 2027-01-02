@@ -1,7 +1,7 @@
 /* One page colour, one ink, one glass. Blue is a civil camera, red is fire and those who go to it. Spaces: 4, then multiples of 8. Text: 40, 26, 18, 16, 13. */
-:root{color-scheme:light;--page:#DDE4E9;--page0:rgba(221,228,233,0);--ink:#22282E;--ink2:#47515A;--surface:#F3F6F8;--line:rgba(34,40,46,.12);--sec:rgba(34,40,46,.1);--btn:#2E353B;--btnt:#F6F8F9;--civil:#1279B8;--link:#0A5C90;--fire:#C8340C;--glass:rgba(243,246,248,.82);--ease:cubic-bezier(.45,.05,.25,1);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--page:#151B21;--page0:rgba(21,27,33,0);--ink:#EEF1F3;--ink2:#B3BDC6;--surface:#232B33;--line:rgba(238,241,243,.14);--sec:rgba(238,241,243,.14);--btn:#E4E9EC;--btnt:#22282E;--civil:#74C4F2;--link:#8CCDF3;--fire:#FF8A5C;--glass:rgba(35,43,51,.82)}}
-:root[data-theme=dark]{color-scheme:dark;--page:#151B21;--page0:rgba(21,27,33,0);--ink:#EEF1F3;--ink2:#B3BDC6;--surface:#232B33;--line:rgba(238,241,243,.14);--sec:rgba(238,241,243,.14);--btn:#E4E9EC;--btnt:#22282E;--civil:#74C4F2;--link:#8CCDF3;--fire:#FF8A5C;--glass:rgba(35,43,51,.82)}
+:root{color-scheme:light;--page:#DDE4E9;--page0:rgba(221,228,233,0);--ink:#22282E;--ink2:#47515A;--surface:#F3F6F8;--line:rgba(34,40,46,.12);--sec:rgba(34,40,46,.1);--btn:#2E353B;--btnt:#F6F8F9;--civil:#1279B8;--link:#0A5C90;--fire:#C8340C;--seen:#1279B8;--alarm:#C8340C;--glass:rgba(243,246,248,.82);--ease:cubic-bezier(.45,.05,.25,1);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--page:#151B21;--page0:rgba(21,27,33,0);--ink:#EEF1F3;--ink2:#B3BDC6;--surface:#232B33;--line:rgba(238,241,243,.14);--sec:rgba(238,241,243,.14);--btn:#E4E9EC;--btnt:#22282E;--civil:#74C4F2;--link:#8CCDF3;--fire:#FF8A5C;--seen:#3BA3E0;--alarm:#E4481D;--glass:rgba(35,43,51,.82)}}
+:root[data-theme=dark]{color-scheme:dark;--page:#151B21;--page0:rgba(21,27,33,0);--ink:#EEF1F3;--ink2:#B3BDC6;--surface:#232B33;--line:rgba(238,241,243,.14);--sec:rgba(238,241,243,.14);--btn:#E4E9EC;--btnt:#22282E;--civil:#74C4F2;--link:#8CCDF3;--fire:#FF8A5C;--seen:#3BA3E0;--alarm:#E4481D;--glass:rgba(35,43,51,.82)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--page);color:var(--ink);font:400 18px/26px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
@@ -115,6 +115,23 @@ button.push:active{opacity:.8;scale:.98}
 .bars i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--ink2);transition:width .3s var(--ease)}
 .bars .k1 i{background:var(--civil)}
 
+/* the message: whatever camera sends it, only what it says changes */
+.msg dl{margin:0;display:grid;gap:8px}
+.msg dl>div{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.msg dt,.msg dd{margin:0}
+.msg dd{text-align:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* a year of fires: what the cameras saw above the line, what CAL FIRE got below it */
+.tally{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;font-size:16px;line-height:20px;color:var(--ink2)}
+.tally strong{display:block;font-size:32px;line-height:40px;letter-spacing:-.02em}
+.tally span{display:flex;align-items:center;gap:8px}
+.tally span::before{content:"";flex:none;width:4px;height:12px;border-radius:2px;background:var(--seen)}
+.tally div+div span::before{width:8px;height:8px;border-radius:50%;background:var(--alarm)}
+.skyline{height:112px;margin-top:16px;touch-action:pan-y;cursor:pointer}
+.skyline canvas{position:static;display:block}
+.one{display:flex;gap:8px;font-size:16px;line-height:20px;margin-top:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.one span:last-child{margin-left:auto}
+
 /* one fire growing, and the two moments an engine reaches it */
 .race{--t:0%;margin-top:16px;padding:8px 8px 24px 8px}
 .race>div{position:relative;height:88px}
@@ -216,6 +233,7 @@ input::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(
   .in{padding-bottom:calc(24px + var(--sb))}.rows li{padding:8px 16px}.acts,.choose{margin-top:16px}
 }
 @media (max-height:640px) and (max-width:899px){
+  .skyline{height:80px}.tally{margin-top:8px}.skyline{margin-top:8px}
   html,body{font-size:16px;line-height:22px}h1{font-size:32px;line-height:36px}h2{font-size:22px;line-height:28px}.rows strong,.sent strong{font-size:16px;line-height:20px}
 }
 @media (min-width:600px) and (max-height:560px){

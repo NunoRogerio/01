@@ -45,10 +45,10 @@ async function World(cv) {
   const SUN = nrm([-.745,.559*EX/1.2,.363]), vec = v => v.map(x => x.toFixed(4)).join(',');
   const NEAR = [near.x0,near.z0,near.x1,near.z1], MID = [mid.x0,mid.z0,mid.x1,mid.z1];
   // shared by everything that stands on the ground: who can see it, the day it has, the haze
-  const COMMON = `uniform sampler2D uNeed,uFire,uNoise,uWide,uYou;uniform vec3 eye,page;uniform vec4 WB;uniform float see,a,b,wa,wb,m,t,dark,fogk,ink,wide,mode,mins,you,yw[8];
+  const COMMON = `uniform sampler2D uNeed,uFire,uNoise,uWide,uYou;uniform vec3 eye,page;uniform vec4 WB;uniform float see,a,b,wa,wb,m,t,dark,fogk,ink,wide,mode,mins,you,yw[10];
 const vec4 NEAR=vec4(${vec(NEAR)}),MID=vec4(${vec(MID)});const vec3 SUN=vec3(${vec(SUN)});
 float far2(vec2 p){vec2 q=clamp((p-WB.xy)/(WB.zw-WB.xy),.002,.998);float w=0.;if(wide>0.){vec3 n=vec3(textureLod(uWide,vec2(q.x,q.y/3.),0.).r,textureLod(uWide,vec2(q.x,(1.+q.y)/3.),0.).r,textureLod(uWide,vec2(q.x,(2.+q.y)/3.),0.).r)*31.875;n=1.-smoothstep(mins-.4,mins+.4,n);w=mix(mix(n.x,n.y,min(mode,1.)),n.z,max(mode-1.,0.))*wide;}
-if(you>0.)for(int i=0;i<8;i++)if(yw[i]>.01)w=max(w,smoothstep(.3,.7,textureLod(uYou,vec2((q.x+float(i%2))*.5,(q.y+float(i/2))*.25),0.).r)*yw[i]*you);return w;}
+if(you>0.)for(int i=0;i<10;i++)if(yw[i]>.01)w=max(w,smoothstep(.3,.7,textureLod(uYou,vec2((q.x+float(i%2))*.5,(q.y+float(i/2))*.2),0.).r)*yw[i]*you);return w;}
 float lit0(vec2 p){vec2 q=(p-MID.xy)/(MID.zw-MID.xy),e=min(p-MID.xy,MID.zw-p);if(min(e.x,e.y)<=0.)return see;vec2 n=textureLod(uNeed,q,0.).rg*765.;float la=wa*(1.-smoothstep(a-9.,a+9.,n.x)),lb=wb*(1.-smoothstep(b-9.,b+9.,n.y));return max(see,max(la,lb)*smoothstep(0.,.8,min(e.x,e.y)));}
 float lit(vec2 p){float w=max(wide,you);return w>0.?mix(lit0(p),far2(p),w):lit0(p);}
 vec2 burn(vec2 p){vec2 q=(p-NEAR.xy)/(NEAR.zw-NEAR.xy);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec2(999.);return textureLod(uFire,q,0.).rg;}
@@ -164,11 +164,11 @@ void main(){float c=cos(s.x),d=sin(s.x);v=q;g=vec2(q.x*c-q.y*d,q.x*d+q.y*c);k=ve
     out.sort((a,b) => b[0]-a[0]); out.forEach((o,i) => { PD[i*8]=o[1];PD[i*8+1]=o[2];PD[i*8+2]=o[3];PD[i*8+3]=o[4];PD[i*8+4]=o[5];PD[i*8+5]=o[6];PD[i*8+6]=o[7];PD[i*8+7]=o[8]; }); return out.length; };
 
   // ---- camera: fov is vertical; ox, oy shift the picture so its subject sits above the words
-  const camera = ({eye,tar,fov,asp,ox=0,oy=0,near:nr=.03}) => { const F = nrm(sub(tar,eye)), R = nrm(cross(F,[0,1,0])), U = cross(R,F), t = 1/Math.tan(fov/2), D0 = Math.hypot(...sub(tar,eye)), fr = Math.max(120,D0*4), px = t/Math.max(asp,.01), a = (fr+nr)/(nr-fr), b = 2*fr*nr/(nr-fr), V = [[R,-dot3(R,eye)],[U,-dot3(U,eye)],[F.map(x => -x),dot3(F,eye)]], M = new Float32Array(16), g = (r,c) => c < 3 ? V[r][0][c] : V[r][1];
+  const camera = ({eye,tar,fov,asp,ox=0,oy=0,near:nr=.03,roll=0}) => { const F = nrm(sub(tar,eye)), R0 = nrm(cross(F,[0,1,0])), U0 = cross(R0,F), cr = Math.cos(roll), sr = Math.sin(roll), R = R0.map((v,i) => v*cr+U0[i]*sr), U = U0.map((v,i) => v*cr-R0[i]*sr), t = 1/Math.tan(fov/2), D0 = Math.hypot(...sub(tar,eye)), fr = Math.max(120,D0*4), px = t/Math.max(asp,.01), a = (fr+nr)/(nr-fr), b = 2*fr*nr/(nr-fr), V = [[R,-dot3(R,eye)],[U,-dot3(U,eye)],[F.map(x => -x),dot3(F,eye)]], M = new Float32Array(16), g = (r,c) => c < 3 ? V[r][0][c] : V[r][1];
     for (let c=0;c<4;c++) { M[c*4] = px*g(0,c)-ox*g(2,c); M[c*4+1] = t*g(1,c)-oy*g(2,c); M[c*4+2] = a*g(2,c)+(c===3?b:0); M[c*4+3] = -g(2,c); } return {M,F,R,U,eye,near:nr,k:[px,t,ox,oy],d:D0}; };
   const proj = (K,p,W,H) => { const m = K.M, w = m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15]; return w < .01 ? null : [(.5+.5*(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w)*W,(.5-.5*(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w)*H,w]; };
 
-  const units = {uLight:0,uCov:1,uNeed:2,uFire:3,uNoise:4,uPuff:5,uWin:6,uWide:7,uYou:8}, FAR = [far.x0,far.z0,far.x1,far.z1], blank = tex(7,gl.CLAMP_TO_EDGE,false,() => gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array([255]))), fields = {wide:blank,you:blank}, NO = new Float32Array(8);
+  const units = {uLight:0,uCov:1,uNeed:2,uFire:3,uNoise:4,uPuff:5,uWin:6,uWide:7,uYou:8}, FAR = [far.x0,far.z0,far.x1,far.z1], blank = tex(7,gl.CLAMP_TO_EDGE,false,() => gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array([255]))), fields = {wide:blank,you:blank}, NO = new Float32Array(10);
   const use = (P,K,s,now) => { gl.useProgram(P.p); const u = P.u; for (const n in units) if (u[n]) gl.uniform1i(u[n],units[n]); if (u.M) gl.uniformMatrix4fv(u.M,false,K.M); for (const [n,v] of [['eye',K.eye],['R',K.R],['U',K.U],['F',K.F],['page',s.haze]]) if (u[n]) gl.uniform3f(u[n],...v); for (const n of ['see','a','b','wa','wb','m','dark','ink','fogk','wide','mode','mins','you']) if (u[n]) gl.uniform1f(u[n],s[n]||0); if (u.WB) gl.uniform4f(u.WB,...(s.WB||FAR)); if (u['yw[0]']) gl.uniform1fv(u['yw[0]'],s.yw||NO); if (u.t) gl.uniform1f(u.t,now); return u; };
   const bind = (unit,t) => { gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t); };
 
