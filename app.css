@@ -44,10 +44,10 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #nav{position:fixed;z-index:4;left:16px;top:calc(16px + var(--st));width:min(320px,calc(100vw - 32px));max-height:calc(100svh - 64px - var(--st) - var(--sb));overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:16px;padding:8px 0 16px;transform-origin:0 0;animation:grow .35s var(--ease);background:var(--surface)}
 @keyframes grow{from{opacity:0;clip-path:inset(0 60% 88% 0 round 16px)}to{opacity:1;clip-path:inset(0 0 0 0 round 16px)}}
 #nav ul{list-style:none;margin:0;padding:0}
-#nav li button{display:block;width:100%;text-align:left;padding:0 16px;line-height:48px;min-height:48px}
+#nav li button{display:block;width:100%;text-align:left;padding:0 16px;line-height:44px;min-height:44px}
 #nav li+li{border-top:1px solid var(--line)}
 #nav [aria-current]{font-weight:700}
-#nav .x{margin:8px 16px 0 auto;background:var(--btn);color:var(--btnt)}
+#nav .x{position:sticky;bottom:0;margin:8px 16px 0 auto;background:var(--btn);color:var(--btnt)}
 
 /* the words: one screen each, over the land; they dissolve as they leave */
 #story{scroll-snap-type:y mandatory;touch-action:pan-y pinch-zoom;position:fixed;inset:0;overflow:hidden scroll;overscroll-behavior:contain;outline:0;scrollbar-width:none;transition:opacity .4s var(--ease)}
@@ -270,7 +270,7 @@ input::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(
 .table.three .sw.w{background:var(--fire)}
 .time .round svg{grid-area:1/1;transition:opacity .3s var(--ease),scale .3s var(--ease)}
 .time .on .pl,.time .round:not(.on) .pa{opacity:0;scale:.5}
-.rail{position:relative;display:flex;padding:0 8px;min-height:56px;align-items:end;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.rail{position:relative;display:flex;padding:0 16px;min-height:56px;align-items:end;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
 .rail span{flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:32px}
 .rail span:nth-of-type(13){flex:0 0 40px}
 .rail u{text-decoration:none;font-size:13px;line-height:16px;font-weight:600;color:var(--ink2);transition:color .25s var(--ease)}
@@ -339,3 +339,21 @@ input::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(
 .phase.two .with,.phase.two>.small{opacity:1}
 .phase.two .al{width:calc(var(--w) - 2px);transition-delay:.5s}
 .phase.two .won{opacity:1;transition-delay:1s}
+/* a tag says what a scene is; eight pixels at the corners, so that it is not taken for a button */
+.in .tag{display:inline-block;vertical-align:middle;margin:-4px 0 0 4px;letter-spacing:0;padding:2px 8px;border-radius:8px;font-size:13px;line-height:20px;font-weight:600;background:var(--sec);color:var(--ink)}
+/* fires far from people, and the part of them that an airliner would have passed */
+.far{margin-top:16px}
+.far>div{display:grid;grid-template-columns:minmax(0,7.8em) 1fr 4.6em;gap:8px;align-items:center;height:24px;font-size:16px;line-height:24px}
+.far>div>i{height:8px;border-radius:4px;background:var(--sec);overflow:hidden;position:relative}
+.far>div>i::before,.far>div>i>i{content:'';position:absolute;inset:0 auto 0 0;width:var(--a);border-radius:4px;background:var(--fire)}
+.far>div>i>i{width:0;background:var(--civil);transition:width .9s var(--ease) .3s}
+.far>div>b{text-align:right;white-space:nowrap}
+.far em{font-style:normal;opacity:0;transition:opacity .5s var(--ease)}
+.far>.small,.far+.small{font-size:13px;line-height:20px}
+.far+.small{margin-top:8px}
+.far .ab span{white-space:nowrap}
+.far .ab i{background:var(--fire)}
+.far .ab i.w{background:var(--civil)}
+.far .ab span:last-child{opacity:0;transition:opacity .5s var(--ease)}
+.far.two em,.far.two .ab span:last-child{opacity:1}
+.far.two>div>i>i{width:var(--b)}

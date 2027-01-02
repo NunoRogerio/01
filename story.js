@@ -26,6 +26,8 @@ function phases(s) {
   const P = D.yr.m.phase, all = P.alert[0]+P.roll+P.drive, w = x => (x/all*100).toFixed(2)+'%', box = (c,x,t,n) => `<i class="${c}" style="--w:${w(x)}"><span>${t}</span><b>${n} min</b></i>`, rest = box('go',P.roll,s.part[1],Math.round(P.roll))+box('ro',P.drive,s.part[2],Math.round(P.drive)), row = (c,t,n,h) => `<div class="${c}"><p><span>${t}</span><b>${Math.round(n)} min</b></p><div>${h}</div></div>`;
   return `<div class="phase">${row('now',s.now,all,box('un',P.alert[0],s.part[0],Math.round(P.alert[0]))+rest)}${row('with',s.with,P.alert[1]+P.roll+P.drive,`<i class="al" style="--w:${w(P.alert[1])};--w0:${w(P.alert[0])}"></i>`+rest+`<i class="won" style="--w:${w(P.alert[0]-P.alert[1])}"><b>${Math.round(P.alert[0]-P.alert[1])} min</b><span>${s.won}</span></i>`)}<p class="small">${s.alert}</p></div>`;
 }
+// how many fires burn far from people in each place, and how many of those an airliner would have passed
+const far = s => `<div class="far"><p class="small">${s.of}</p>${s.rows.map(([n,a,b]) => `<div><span>${n}</span><i style="--a:${a}%;--b:${b}%"><i></i></i><b><em>${b} ${s.word} </em>${a}</b></div>`).join('')}<p class="small ab"><span><i></i>${s.kind[0]}</span><span><i class="w"></i>${s.kind[1]}</span></p></div><p class="small gap">${s.note}</p>`;
 const ten = () => { let m = 0; while (along(D.ac,m) < 10) m += .1; return m; };
 function measureUp() {                                        // what the columns say in each step
   const e = story.querySelector('[data-min]'); if (!e) return; const s = C.sect[at_('first')], K = D.yr.k.portugal, k = part === 0 ? 0 : part === 4 ? 2 : 1; [...e.children].forEach((x,i) => x.classList.toggle('on',i === k)); if (k !== 1) return;
@@ -60,6 +62,7 @@ const inner = s => ({
   rider:() => say2(s),
   turn:() => say2(s),
   gap:() => say2(s)+phases(s),
+  fly:() => say2(s)+far(s),
   car:() => say2(s)+`<div class="sent"><canvas id="crop" width="192" height="192" aria-hidden="true"></canvas><div><strong>${s.sent[0]}</strong>${s.sent[1].join('<br>')}</div></div>${par(s.after,'gap small')}`,
   same:() => tab('kind',s.label,s.kinds.map(x => x[1]),kind)+`<div class="sent msg">${swap('kind',s.kinds.map(x => `<canvas class="" data-crop="${x[0]}" width="192" height="192" aria-hidden="true"></canvas>`),kind,'','')}<dl>${s.field.map((f,i) => `<div><dt>${f}</dt>${swap('kind',s.kinds.map(x => `<dd class="">${x[2+i]}</dd>`),kind)}</div>`).join('')}</dl></div>`,
   center:() => list(s.steps)+par(s.after,'gap'),
@@ -101,7 +104,7 @@ function mine() {
 }
 function page() {
   root.lang = L === 'pt' ? 'pt-PT' : 'en'; $('lang').textContent = C.lang; $('lang').setAttribute('aria-label',C.langA); for (const b of document.querySelectorAll('.x')) b.setAttribute('aria-label',C.close); $('free').querySelector('input').setAttribute('aria-label',C.time);
-  story.innerHTML = C.sect.map(s => { const p = (s.p||[]).map(x => par(x)).join(''), x = inner(s), h = s.id === 'me' ? '' : s.h1 ? `<h1>${tie(s.h1)}</h1>` : `<h2>${tie(s.h2)}</h2>`, eye = s.eye ? `<div class="acts"><button type="button" class="pill" data-eye="${s.eye}">${s.eyeT}</button></div>` : '';
+  story.innerHTML = C.sect.map(s => { const p = (s.p||[]).map(x => par(x)).join(''), x = inner(s), h = s.id === 'me' ? '' : s.h1 ? `<h1>${tie(s.h1)}</h1>` : `<h2>${tie(s.h2)}${s.tag ? ` <span class="tag">${s.tag}</span>` : ''}</h2>`, eye = s.eye ? `<div class="acts"><button type="button" class="pill" data-eye="${s.eye}">${s.eyeT}</button></div>` : '';
     return `<section class="sc ${s.id}${s.tall?' tall':''}"${s.tall?'':` style="height:${n_(s.id)*100}svh"`}><div class="in">${h}${s.id === 'order' || s.id === 'note' ? x+p.replace('<p','<p class="gap"') : p+x}${eye}</div>${s.tall ? '' : Array.from({length:n_(s.id)},(_,k) => `<i class="stop" style="top:${k*100}svh"></i>`).join('')}</section>`; }).join('');
   $('here').setAttribute('aria-label',C.menu); $('hand').setAttribute('aria-label',C.globe); $('nav').firstElementChild.innerHTML = C.nav.map(([k,t]) => `<li><button type="button" data-go="${k}">${t}</button></li>`).join('');
   $('free').firstElementChild.innerHTML = ['lick',...D.eyes.map(e => e.k)].map(k => `<button type="button" class="pill" data-eye="${k}">${C.names[k]}</button>`).join('');
@@ -109,8 +112,8 @@ function page() {
 }
 let lastBars = '', lastPlay = -1, lastApp = false, heldY = 0, hereW = 150;
 // how many steps each scene has; one gesture is one step. Scenes of one step play by themselves, once, when they are reached (PLAY, in seconds)
-const STEPS = {gap:2,car:2,rider:2,center:3,plans:2,roll:2,turn:3,cmp:2,first:5,net:5,state:3,planet:4,level:1}, n_ = id => STEPS[id]||1, PLAY = {start:2.4,alone:3.2,all:3.2,order:4,way:1.5,stay:1.5,months:1}, FILM = {roll:3,turn:2.4,cmp:3,way:2.6};
-const PARTS = [['title','inside','level'],['start','alone','all'],['car','rider','same'],['center','alarm','team','plans'],['roll','way','gust','stay','order','turn'],['note','me'],['gap','cmp','first'],['net','state','months','planet','end']];
+const STEPS = {fly:2,gap:2,car:2,rider:2,center:3,plans:2,roll:2,turn:3,cmp:2,first:5,net:5,state:3,planet:4,level:1}, n_ = id => STEPS[id]||1, PLAY = {start:2.4,alone:3.2,all:3.2,order:4,way:1.5,stay:1.5,months:1}, FILM = {roll:3,turn:2.4,cmp:3,way:2.6};
+const PARTS = [['title','inside','level'],['start','alone','all'],['car','rider','same'],['center','alarm','team','plans'],['roll','way','gust','stay','order','turn'],['note','me'],['gap','cmp','first'],['net','state','months','planet','fly','end']];
 
 // ---------------------------------------------------------------- the scenes: where we look (c, r: what must fit, in km), when (m, minutes), and what shows
 const A1 = D.arr, SM = D.sensM;
@@ -143,6 +146,7 @@ const SCENE = {
   months:{under:1,c:[-119.35,37.22],r:475,az:0,el:1.22,wide:1,see:0,embers:1,year:1,turn:0},
   state:{under:1,c:[-119.35,37.22],r:475,az:0,el:1.22,wide:1,see:0,mins:(q,p) => mix(.5,5,sm(0,1,p)),embers:1,turn:0},
   planet:{key:30,under:.45,earth:1,c:[0,0],r:GLOBAL,az:0,el:1.5,wide:1,see:0,globe:1,turn:0},
+  fly:{key:30,under:.45,earth:1,c:[0,0],r:GLOBAL,az:0,el:1.5,wide:1,see:0,globe:1,turn:0},
   end:{c:[-121.6415,37.3420],r:.95,az:1.42,el:.25,net:1,ghost:.08}
 };
 const ZERO = {full:0,ghost:.38,see:1,a:60,b:60,wa:0,wb:0,ink:0,grid:0,net:0,i1:60,i2:60,iq:0,iso:0,routes:0,walk:0,gust:0,wide:0,you:0,mins:5,embers:0,globe:0,warn:0,year:0}, KEYS = Object.keys(ZERO);
@@ -200,7 +204,7 @@ function cast(S,gr) { const e = $('cast0'); if (!THINGS || !e) return; const on 
 
 // ---------------------------------------------------------------- what is drawn over the land
 // colours of the land and of its marks: on the land, blue and red keep their strength in both themes
-const css = () => { const c = getComputedStyle(root), v = n => c.getPropertyValue(n).trim(), rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255), o = {}; for (const n of ['page','ink','ink2','civil','surface','fire']) o[n] = v('--'+n); o.dark = c.colorScheme.includes('dark') ? 1 : 0; o.haze = rgb(o.page); o.sky = o.dark ? [.095,.145,.20] : [.60,.74,.86]; o.dayHaze = [.867,.894,.914]; o.daySky = [.60,.74,.86]; o.eyeHaze = o.dark ? [.40,.47,.54] : o.haze; o.eyeSky = o.dark ? [.19,.28,.38] : o.sky; o.civil = o.dark ? '#3BA3E0' : '#1279B8'; o.fire = o.dark ? '#E4481D' : '#C8340C'; o.ring = '#F6F8F9'; o.beam = o.dark ? '#8CD0FF' : '#FFFFFF'; o.lamp = rgb(o.dark ? '#A6DAFF' : '#0F6DA8'); o.watch = o.dark ? '#FFEFC4' : '#FFFFFF'; o.red = rgb(o.fire); o.hot = rgb(o.dark ? '#FF6A33' : '#D8400F'); return o; };
+const css = () => { const c = getComputedStyle(root), v = n => c.getPropertyValue(n).trim(), rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255), o = {}; for (const n of ['page','ink','ink2','civil','surface','fire']) o[n] = v('--'+n); o.dark = c.colorScheme.includes('dark') ? 1 : 0; o.haze = rgb(o.page); o.sky = o.dark ? [.095,.145,.20] : [.60,.74,.86]; o.dayHaze = [.867,.894,.914]; o.daySky = [.60,.74,.86]; o.eyeHaze = o.dark ? [.40,.47,.54] : o.haze; o.eyeSky = o.dark ? [.19,.28,.38] : o.sky; o.civil = o.dark ? '#3BA3E0' : '#1279B8'; o.fire = o.dark ? '#E4481D' : '#C8340C'; o.ring = '#F6F8F9'; o.beam = o.dark ? '#8CD0FF' : '#FFFFFF'; o.lamp = rgb(o.dark ? '#A6DAFF' : '#0F6DA8'); o.rim = o.dark ? [.06,.09,.12] : [1,1,1]; o.watch = o.dark ? '#FFEFC4' : '#FFFFFF'; o.red = rgb(o.fire); o.hot = rgb(o.dark ? '#FF6A33' : '#D8400F'); return o; };
 let T = css(); const retint = () => { T = css(); }; matchMedia('(prefers-color-scheme:dark)').addEventListener('change',retint); new MutationObserver(retint).observe(root,{attributes:true,attributeFilter:['data-theme']});
 const mem = {}; let K, k60 = 1;
 const fade = (k,on) => mem[k] = calm ? +on : (mem[k]||0)+((on?1:0)-(mem[k]||0))*k60;
@@ -249,7 +253,7 @@ function network(S,now,on,show,ig,fp) {
     if (n0 > .02) { dot(fp,7,T.fire,n0,T.ring); pulse(fp,8,T.fire,n0,now); tag('fire3',fp,C.lab.fire,n0,{side:'r'}); } }
   // the land one driver watched, and the real fires that began there
   const y0 = fade('yo',on('note','me'))*show; if (y0 > .02) { let mk = 0; for (let i=0;i<9;i++) if (on('note') ? i === 6 : shown(i)) mk |= 1<<i; NW.pts.forEach((p,i) => { const h = D.region.pts[i][2]&mk; if (!on('note')) dot(P(p),h ? 5.5 : 2.6,h ? T.fire : T.ink,y0*(h ? 1 : .38),h ? T.ring : ''); }); if (on('note')) { dot(fp,7,T.fire,y0,T.ring); tag('yf',fp,'Isabel Creek',y0); } }
-  const e0 = fade('pl',on('planet'))*show; if (e0 > .02 && Qn) earth(S,now,e0);
+  const e0 = fade('pl',on('planet','fly'))*show; if (e0 > .02 && Qn) earth(S,now,e0);
 }
 // ---- the planet. Where data centers stand is imagined; the cities are real. Each country keeps its own firefighters
 const HUBS = [[-121.955,37.372],[-96.8,32.8],[-77.5,39],[-60,-3.1],[-46.6,-23.5],[-8.87,37.95],[8.7,50.1],[3.4,6.6],[36.8,-1.3],[28.05,-26.2],[82.9,55],[129.7,62],[78.5,17.4],[103.8,1.35],[139.7,35.7],[151.2,-33.9]];
@@ -274,9 +278,9 @@ function ping(p0,g,b,u,al,z) {
 }
 function earth(S,now,a) {
   if (!hubs) { hubs = HUBS.map(x => V.ball(...x)); crews = CREWS.map(x => { const g = V.ball(...x); return {g,h:nearest(g,hubs)}; }); }
-  const lit = sm(.5,1,E.on), join = fade('ej',mode >= 2)*a*lit, call = fade('ec',mode >= 3)*a*lit, z = E.z, pl = z > .5 && V.place(E.key), F = pl ? pl.fires : V.world.fires, d = F.d, inside = p => p && p[1] < S.top+20;
+  const own = S.id === 'planet', lit = sm(.5,1,E.on), join = fade('ej',own && mode >= 2)*a*lit, call = fade('ec',own && mode >= 3)*a*lit, z = E.z, pl = z > .5 && V.place(E.key), F = pl ? pl.fires : V.world.fires, d = F.d, inside = p => p && p[1] < S.top+20;
   // satellites: the same few with or without Lookout
-  for (let i=0;i<SATS;i++) { const w = V.perch(i,Qn,K.eye), p = w && P(w), al = a*(1-sm(.1,.6,z))*(p && !wide && S.id === 'planet' ? 1-sm(S.top-92,S.top-72,p[1]) : 1); if (!p || al < .02) continue; craft(p,al,.8); tag('ps'+i,p,C.lab.sat,mode ? 0 : al*sm(.46,.34,Math.hypot(p[0]-S.R.x,p[1]-S.R.y)/Math.min(S.R.w,S.R.h)),{gap:12}); if (join > .02) { const g = [dot3(w,[1,0,0]),w[1]+RE,w[2]].map(v => v/RE/1.094), hp = nearest(g,hubs.map(h => [dot3(h,Qn.e),dot3(h,Qn.u),dot3(h,Qn.s)])), q = over(hubs[hp]); if (q) for (let j=0;j<2;j++) { const u = (now*.4+j/2+i*.3)%1; dot([mix(p[0],q[0],u),mix(p[1],q[1],u)],2,T.civil,join*(1-z)*Math.sin(Math.PI*u)*.9); } } }
+  for (let i=0;i<SATS;i++) { const w = V.perch(i,Qn,K.eye), p = w && P(w), al = a*(1-sm(.1,.6,z))*(p && !wide && S.globe > .5 ? 1-sm(S.top-92,S.top-72,p[1]) : 1); if (!p || al < .02) continue; craft(p,al,.8); tag('ps'+i,p,C.lab.sat,mode || !own ? 0 : al*sm(.46,.34,Math.hypot(p[0]-S.R.x,p[1]-S.R.y)/Math.min(S.R.w,S.R.h)),{gap:12}); if (join > .02) { const g = [dot3(w,[1,0,0]),w[1]+RE,w[2]].map(v => v/RE/1.094), hp = nearest(g,hubs.map(h => [dot3(h,Qn.e),dot3(h,Qn.u),dot3(h,Qn.s)])), q = over(hubs[hp]); if (q) for (let j=0;j<2;j++) { const u = (now*.4+j/2+i*.3)%1; dot([mix(p[0],q[0],u),mix(p[1],q[1],u)],2,T.civil,join*(1-z)*Math.sin(Math.PI*u)*.9); } } }
   // each alarm goes to that country's own firefighters
   if (call > .02) crews.forEach((c,i) => { const A = hubs[c.h], far = Math.acos(cl(dot3(A,c.g),-1,1)), h = 1+Math.min(.16,far*.22), pt = u => over(slerp(A,c.g,u),1+(h-1)*Math.sin(Math.PI*u)); g2.globalAlpha = call*.5; g2.strokeStyle = T.fire; g2.lineWidth = mix(1.2,2.2,z); g2.beginPath(); let on = 0; for (let k=0;k<=12;k++) { const p = pt(k/12); if (p) { g2[on?'lineTo':'moveTo'](p[0],p[1]); on = 1; } else on = 0; } g2.stroke(); const u = (now*.42+i*.37)%1, p = pt(u); dot(p,mix(2,3.4,z),T.fire,call*Math.sin(Math.PI*u),z > .5 ? T.ring : ''); dot(over(c.g),mix(3,6,z),T.fire,call,T.ring); });
   // a camera that sees smoke pings the nearest data center: one candidate for each fire with people close by
@@ -294,16 +298,23 @@ function earth(S,now,a) {
     if (E.cand && mode === 2) E.named = E.cand.h; else if (!hubs[E.named] || off(over(hubs[E.named])) > S.R.w*.34) E.named = near(hubs); const mine = crews.map((c,i) => [i,c.h === E.named ? off(over(c.g)) : 1e9]).sort((x,y) => x[1]-y[1])[0];
     hubs.forEach((h,i) => { const v = fade('hn'+i,i === E.named); if (v > .03) tag('eh'+i,over(h),C.lab.data,join*v,{gap:12,side:'b'}); }); crews.forEach((c,i) => { const v = fade('cn'+i,i === mine[0] && mine[1] < 1e9); if (v > .03) tag('ec'+i,over(c.g),C.lab.crew2.all,call*v,{gap:12,side:'t'}); });
   }
-  const see = fade('es',mode === 1)*a*lit; if (see > .02) { towns = towns||TOWNS.map(x => V.ball(...x)); const q = p => p && inside(p) && p[1] > head+48 && p[0] > 24+(wide?col:0) && p[0] < vw-24 ? Math.hypot(p[0]-S.R.x,p[1]-S.R.y) : 1e9; if (E.town == null || q(over(towns[E.town])) > S.R.w*.42) { E.town = towns.map((g,i) => [i,q(over(g))]).sort((x,y) => x[1]-y[1])[0][0]; } towns.forEach((g,i) => { const v = fade('tn'+i,i === E.town); if (v > .03 && q(over(g)) < 1e9) tag('et'+i,over(g),C.lab.cams,see*v,{gap:8,side:'t'}); }); }
+  if (S.fly > .5) airliner(S,now,a*sm(.5,1,S.fly));
+  const see = fade('es',own && mode === 1)*a*lit; if (see > .02) { towns = towns||TOWNS.map(x => V.ball(...x)); const q = p => p && inside(p) && p[1] > head+48 && p[0] > 24+(wide?col:0) && p[0] < vw-24 ? Math.hypot(p[0]-S.R.x,p[1]-S.R.y) : 1e9; if (E.town == null || q(over(towns[E.town])) > S.R.w*.42) { E.town = towns.map((g,i) => [i,q(over(g))]).sort((x,y) => x[1]-y[1])[0][0]; } towns.forEach((g,i) => { const v = fade('tn'+i,i === E.town); if (v > .03 && q(over(g)) < 1e9) tag('et'+i,over(g),C.lab.cams,see*v,{gap:8,side:'t'}); }); }
+}
+// one airliner at a time wears its name: the one nearest to the middle that still has a way to go
+function airliner(S,now,a) {
+  const A = V.air, d = A.d, t = D.dayNow, pos = i => { const u = (t-d[i+6])/(d[i+7]-d[i+6]), g = [0,1,2].map(k => mix(d[i+k],d[i+3+k],u)), l = Math.hypot(...g); return over(g.map(v => v/l),1.003); }; let c = E.jet; if (c && (t < c.t || t > c.to)) c = E.jet = null;
+  if (c) { while (t >= d[c.i+7] && d[c.i+9] === c.to) c.i += 10; const p = pos(c.i); if (p && p[1] < S.top-64 && p[1] > head+32) return tag('jet',p,C.sect[S.i].plane,a*sm(0,.5,now-c.at)*sm(c.to,c.to-.012,t),{gap:12,side:'t'}); c = E.jet = null; }
+  if (now < (E.look||0)) return; E.look = now+.6; let best = 1e9; for (let i=0;i<d.length;i+=10) { if (t < d[i+6] || t >= d[i+7] || d[i+9]-t < .07) continue; const p = pos(i); if (!p || p[1] > S.top-90 || p[1] < head+60) continue; const q = Math.hypot(p[0]-S.R.x,p[1]-S.R.y); if (q < best) { best = q; c = {i,t,to:d[i+9],at:now}; } } if (c && best < S.R.w*.4) E.jet = c;
 }
 // what a camera on the ground keeps watch over: a fan that sweeps the land, and never stops
 const fan = (p,dir,half,len,al) => { const a = P(p); if (!a || al < .02 || a[0] < -40 || a[0] > vw+40 || a[1] < -40 || a[1] > vh) return; const e = []; let far = 1; for (let i=0;i<=4;i++) { const t = dir+half*(i/2-1), x = p[0]+Math.sin(t)*len, zz = p[2]-Math.cos(t)*len, q = P([x,W.ground(x,zz)+.02,zz]); if (q) { e.push(q); far = Math.max(far,Math.hypot(q[0]-a[0],q[1]-a[1])); } } const g = g2.createRadialGradient(a[0],a[1],0,a[0],a[1],far); g.addColorStop(0,T.watch+'FF'); g.addColorStop(.45,T.watch+'99'); g.addColorStop(1,T.watch+'00'); g2.globalAlpha = al; g2.fillStyle = g; g2.beginPath(); g2.moveTo(a[0],a[1]); for (const q of e) g2.lineTo(q[0],q[1]); g2.fill(); g2.globalAlpha = 1; };
 // the things themselves: pictures, with the place of the lens in each. How wide (of the open land), where they stand, and how they come in
-const THING = {car:{w:.96,on:'ground',dy:34,from:[.5,.02]},moto:{w:.78,on:'ground',dy:30,from:[.4,.04]},phone:{w:.92,on:'foot',dy:-10,from:[0,.10]},hiker:{w:.84,on:'foot',dy:-10,from:[0,.10]},drone:{w:.72,on:'air',y:.46,from:[-.3,-.3]},plane:{w:.86,on:'air',y:.46,from:[-.9,.12]},sat:{w:.94,on:'air',y:.40,from:[-.6,-.1]}}, seenAt = {};
+const THING = {car:{w:.96,on:'ground',dy:34,from:[.5,.02]},moto:{w:.78,on:'ground',dy:30,from:[.4,.04]},phone:{w:.92,on:'foot',dy:-10,from:[0,.10]},hiker:{w:.84,on:'foot',dy:-10,from:[0,.10]},drone:{w:.72,on:'air',y:.46,from:[-.3,-.3]},plane:{w:.86,on:'air',y:.46,from:[-.9,.12]},sat:{w:.94,on:'air',y:.40,from:[-.6,-.1]},jet:{w:1,on:'air',y:.46,from:[-.8,.3],out:[.34,-.5]}}, seenAt = {};
 function things(S,now) {
-  const e = $('props'), id = S.id, R = S.R, full = Math.min(R.w,wide ? 620 : 560), want = free || eyeK ? '' : id === 'same' ? KINDS[kind] : (id === 'car' || id === 'rider') && S.t < .5 ? {car:'car',rider:'moto'}[id] : '', into = id === 'car' ? sm(.05,1,S.q) : id === 'rider' ? sm(.05,.8,S.q) : 0; let lens = null;
-  if (!THINGS || !e) return null; for (const im of e.children) { const k = im.dataset.k, c = THING[k], q = THINGS[k], on = k === want && S.glass > .35, v = seenAt[k] = calm ? +on : cl((seenAt[k]||0)+(on ? 1 : -1.6)*tick/620), a = sm(0,1,v)*(1-sm(.45,.95,k === want ? into : 0)); if (a < .01) { if (!im.hidden) im.hidden = true; continue; } im.hidden = false;
-    const w = Math.min(full*c.w,(c.on === 'air' ? R.h*.9 : (wide ? vh*.66 : S.top-head+24))/q.h), h = w*q.h, bob = calm ? 0 : c.on === 'air' ? Math.sin(now*(k === 'drone' ? 1.3 : .8))*(k === 'drone' ? 4 : 3) : 0, go = (1-sm(0,1,v)), x = R.x-w/2+c.from[0]*w*go, y = (c.on === 'air' ? R.y-R.h/2+R.h*c.y-h/2 : (wide ? vh*.86 : S.top)-c.dy-h)+c.from[1]*h*go+bob, z = Math.exp(Math.log(9)*(k === want ? into : 0)), lx = q.lens[0]*w, ly = q.lens[1]*h;
+  const e = $('props'), id = S.id, R = S.R, full = Math.min(R.w,wide ? 620 : 560), want = free || eyeK ? '' : id === 'same' ? KINDS[kind] : (id === 'car' || id === 'rider') && S.t < .5 ? {car:'car',rider:'moto'}[id] : id === 'fly' && S.t < .5 && !shownAt.fly ? 'jet' : '', into = id === 'car' ? sm(.05,1,S.q) : id === 'rider' ? sm(.05,.8,S.q) : 0; let lens = null;
+  if (!THINGS || !e) return null; for (const im of e.children) { const k = im.dataset.k, c = THING[k], q = THINGS[k], on = k === want && (S.glass > .35 || k === 'jet' && S.globe > .8), v = seenAt[k] = calm ? +on : cl((seenAt[k]||0)+(on ? 1 : -1.6)*tick/620), a = sm(0,1,v)*(1-sm(.45,.95,k === want ? into : 0)); if (a < .01) { if (!im.hidden) im.hidden = true; continue; } im.hidden = false;
+    const w = Math.min(full*c.w,(c.on === 'air' ? R.h*.9 : (wide ? vh*.66 : S.top-head+24))/q.h), h = w*q.h, bob = calm ? 0 : c.on === 'air' ? Math.sin(now*(k === 'drone' ? 1.3 : .8))*(k === 'drone' ? 4 : 3) : 0, go = (1-sm(0,1,v)), to = k !== want && c.out||c.from, x = R.x-w/2+to[0]*w*go, y = (c.on === 'air' ? R.y-R.h/2+R.h*c.y-h/2 : (wide ? vh*.86 : S.top)-c.dy-h)+to[1]*h*go+bob, z = k !== want && c.out ? 1-.86*go : Math.exp(Math.log(9)*(k === want ? into : 0)), lx = q.lens[0]*w, ly = q.lens[1]*h;
     im.style.width = w+'px'; im.style.opacity = a; im.style.transformOrigin = lx+'px '+ly+'px'; im.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${z.toFixed(3)})`; if (k === want) lens = {p:[x+lx,y+ly],a:a*sm(.6,1,v)*(1-sm(.05,.35,into)),k}; }
   return lens;
 }
@@ -312,7 +323,7 @@ function overlay(S,now) {
   g2.setTransform(dpr,0,0,dpr,0,0); g2.clearRect(0,0,vw,vh); const id = free ? 'free' : S.id, on = (...a) => a.includes(id), m = S.m, clear = 1-sm(0,.35,eyeT), show = (1-S.grid)*clear, floor = wide || free ? vh-40 : S.top-52, ig = W.IG, smoke = [ig[0],ig[1]+Math.min(.34,W.top(m)*.55),ig[2]];
   // through a camera: only the smoke, ringed
   const seen = eyeK && eyeT > .5 ? eyeK : id === 'car' && S.t < .02 ? 'car' : ''; if (seen) { const p = P([ig[0],ig[1]+W.top(S.mm)*.5,ig[2]]), a = eyeK ? sm(.6,1,eyeT) : sm(.82,.97,S.q), r = eyeK ? 44 : mix(64,30,sm(.82,1,S.q)); if (p && a > .02) { g2.globalAlpha = a; g2.lineWidth = 2; g2.strokeStyle = T.dark ? '#EEF1F3' : '#FFFFFF'; g2.setLineDash(seen === 'lick' ? [5,6] : []); g2.beginPath(); g2.roundRect(p[0]-r,p[1]-r,r*2,r*2,8); g2.stroke(); g2.setLineDash([]); g2.globalAlpha = 1; if (!eyeK) tag('sm',[p[0],p[1]-r+6],C.lab.smoke,a,{gap:12}); } }
-  const lens = things(S,now); if (lens && lens.a > .02) { const s = C.sect[S.i], p = lens.p, q = P(smoke); if (q) { g2.globalAlpha = lens.a*.28; g2.fillStyle = T.civil; g2.beginPath(); g2.moveTo(p[0],p[1]); g2.lineTo(q[0]-9,q[1]-12); g2.lineTo(q[0]+9,q[1]+12); g2.fill(); g2.globalAlpha = 1; track(p,q,T.civil,1.5,lens.a*.8); } pulse(p,7,T.civil,lens.a,now*1.2); dot(p,6,T.civil,lens.a,T.ring); tag('part',p,S.id === 'same' ? s.parts[kind] : s.part,lens.a,{gap:16,side:'t'}); }
+  const lens = things(S,now); if (lens && lens.a > .02) { const s = C.sect[S.i], p = lens.p, q = lens.k === 'jet' ? null : P(smoke); if (lens.k === 'jet') { const h = S.R.h*.46, g = g2.createLinearGradient(0,p[1],0,p[1]+h); g.addColorStop(0,T.watch+'E6'); g.addColorStop(1,T.watch+'00'); g2.globalAlpha = lens.a; g2.fillStyle = g; g2.beginPath(); g2.moveTo(p[0],p[1]); g2.lineTo(p[0]-h*.62,p[1]+h); g2.lineTo(p[0]+h*.46,p[1]+h); g2.fill(); g2.globalAlpha = 1; } if (q) { g2.globalAlpha = lens.a*.28; g2.fillStyle = T.civil; g2.beginPath(); g2.moveTo(p[0],p[1]); g2.lineTo(q[0]-9,q[1]-12); g2.lineTo(q[0]+9,q[1]+12); g2.fill(); g2.globalAlpha = 1; track(p,q,T.civil,1.5,lens.a*.8); } pulse(p,7,T.civil,lens.a,now*1.2); dot(p,6,T.civil,lens.a,T.ring); tag('part',p,S.id === 'same' ? s.parts[kind] : s.part,lens.a,{gap:16,side:lens.k === 'jet' ? 'r' : 't'}); }
   if (show > .02) {
     // everyone else: cars on the real road, phones where people are, planes
     const na = fade('net',S.net > .5)*show; if (na > .02) { if (!netPts) { const r = dice(11); netPts = {cars:Array.from({length:26},(_,i) => [i/26,(i%2?1:-1)*(.0007+.0004*(i%5)/5)]),phones:Array.from({length:110},() => { const b = D.bld[(r()*D.bld.length)|0]; return W.at(b[0]+(r()-.5)*.012,b[1]+(r()-.5)*.012,5); })}; }
@@ -375,7 +386,7 @@ function frame(ts) {
   eyeT += ((eyeK && !leaving?1:0)-eyeT)*kf(260); if (leaving && eyeT < .015) { eyeK = null; leaving = false; eyeT = 0; }
   if (free) S = {...S,...ZERO,id:'free',m:freeM,t:0,q:0,top:vh-150,frame:vh-150};
   S.mm = eyeK ? mix(S.m,Math.max(eyeK === 'lick' ? 6 : eyeOf(eyeK).m+2.5,S.m),sm(0,1,eyeT)) : S.m;
-  years('planet',S.globe > .01 ? dt : 0,kf); if (Math.abs(S.i-at_('months')) < 2) years('months',S.id === 'months' && S.t < .1 ? dt : 0,kf);
+  years('planet',S.globe > .01 ? dt : 0,kf); S.fly = fade('fl',S.id === 'fly' && shownAt.fly > 0); fade('lone',S.id === 'fly'); D.dayNow = calm ? .625 : (now/48+.55)%1; if (Math.abs(S.i-at_('months')) < 2) years('months',S.id === 'months' && S.t < .1 ? dt : 0,kf);
   const sc = C.sect[S.i], where = sc.at, tc = sc.clock, season = S.season = ((YEAR.planet.t+.5)/12)%1, month = Math.floor(YEAR.planet.t), ck = free || eyeK ? hm(S.mm) : tc ? (typeof tc[0] === 'function' ? tc[0](Math.max(1,Math.round(S.mins)),month) : tc[0])+'|'+(typeof tc[1] === 'function' ? tc[1]() : tc[1]) : where ? hm(S.m)+'|'+where : ''; if (ck !== lastClock) { const c = $('clock'); if (ck) { const [a,b] = ck.split('|'); c.children[0].textContent = a; c.children[1].textContent = b||''; c.children[1].hidden = !b; } c.classList.toggle('on',!!ck); $('name').classList.toggle('on',!ck); hereW = $(ck ? 'clock' : 'name').offsetWidth; lastClock = ck; } const inApp = !!S.cover; if (inApp !== lastApp) { body.classList.toggle('inapp',inApp); lastApp = inApp; }
   live(S); hold(F); legend(F); progress(F); if (!W || (S.top < 2 || S.blind) && !eyeK && !free) return;
   let c = free ? orbit({c:W.at(-121.6070,37.3540),r:1.35*orb.z,az:orb.az,el:orb.el},open(vh-120)) : view(S), [ox,oy] = free ? [0,.08] : shift(S.R); const e = sm(0,1,eyeT); if (eyeK) { c = blend(c,through(eyeK),eyeT); ox = mix(ox,0,e); oy = mix(oy,0,e); }
@@ -385,7 +396,7 @@ function frame(ts) {
   if (S.walk > .02) lines.push({L:walkL,c:T.dark?[.95,.96,.97]:[1,1,1],w:3,a:S.walk*.95,dash:[.022,.55,0]});
   const near1 = Math.max(e,free ? 0 : S.glass||0);
   const st = {see:S.see,a:S.a,b:S.b,wa:S.wa*(1-e),wb:mix(S.wb,1,0),m:S.mm,wide:S.wide,mode:S.mode,mins:S.mins,you:S.you,yw:week(S),stw:far,gw,embers:S.embers,warn:S.warn*(1-e),year:S.year,days:monthDays(),hot:T.hot,season,ink:S.ink*(1-e),iso:[S.i1,S.i2,S.iq,S.iso*(1-e)],fogk:inEye ? .035 : Math.min(.034,.30/(K.d+6)),haze:mix3(T.haze,T.eyeHaze,near1),sky:mix3(T.sky,T.eyeSky,near1),dark:T.dark,cssH:vh,lines,low:inEye,smoke:1,roadW:S.ink > .5 ? 2 : 2.4,ghost:S.ghost}; if (eyeK) st.see = Math.max(st.see,e);
-  if (gw > .001) { spin(S,dt,kf); Object.assign(st,{Q:Qn,rev:3.4*sm(0,1,E.on),ring:(mem.ring||0)*E.z,near:E.z,place:E.key,reach:Math.exp(mix(Math.log(E.r),Math.log(GLOBAL),E.out)),lamp:T.lamp}); V.sats(now*1.5); }
+  if (gw > .001) { spin(S,dt,kf); Object.assign(st,{Q:Qn,rev:3.4*sm(0,1,E.on),ring:(mem.ring||0)*E.z,near:E.z,place:E.key,fly:S.fly,lone:mem.lone||0,day:D.dayNow,rim:T.rim,disc:Math.tan(Math.asin(Math.min(.98,RE/Math.hypot(K.eye[0],K.eye[1]+RE,K.eye[2]))))/Math.tan(FOV/2)*vh/2,reach:Math.exp(mix(Math.log(E.r),Math.log(GLOBAL),E.out)),lamp:T.lamp}); V.sats(now*1.5); }
   cut(); const gr = S.grid*(1-e); if (gr < .995) W.draw(K,st,now,gcv.width,gcv.height);
   if (gr > .01) { W.hang(0,0,vw,vh,vw,vh,{c:T.haze,a:gr < .995 ? sm(0,.8,gr) : 1}); const px = dpr*scale; VIEWS.forEach((k,i) => { const b = paneBox(i,S.frame), w = Math.round(b[2]*px), h = Math.round(Math.max(40,(off[1].open-head-24-48)/4)*px), ph = wide ? Math.round(b[3]*px) : h; if (!panes[i]) panes[i] = W.pane(w,ph); });
     const n = panes.some(p => !p.done) ? VIEWS.length : 1; for (let j=0;j<n;j++) { const i = turnOf = (turnOf+1)%VIEWS.length, p = panes[i]; p.paint(W.camera({...paneCam(VIEWS[i],now),asp:p.W/p.H}),{...ZERO,see:1,m:0,fogk:VIEWS[i] === 'sat' ? .004 : VIEWS[i] === 'plane' ? .03 : .035,haze:T.dayHaze,sky:T.daySky,dark:0,cssH:p.H/px,low:VIEWS[i] === 'sat' ? 0 : 1,wood:1,roadW:2},now); p.done = 1; }
@@ -395,29 +406,31 @@ function frame(ts) {
 }
 // the globe turns to the place that was asked for, high while it is far and low as it arrives; once a finger takes it, it stays where the finger leaves it
 function spin(S,dt,kf) {
-  const key = C.sect[at_('planet')].place[place][0], p = D.places[key], on = S.id === 'planet' && S.t < .5, k = S.globe*S.globe, t0 = p ? p.c[0] : AIM[mode][0], la = p ? p.c[1] : AIM[mode][1]; let far = 0;
+  const fly = S.id === 'fly' ? 1+(shownAt.fly||0) : 0, key = fly ? 'all' : C.sect[at_('planet')].place[place][0], p = D.places[key], on = (fly || S.id === 'planet') && S.t < .5, k = S.globe*S.globe, t0 = p ? p.c[0] : fly ? OVER[fly-1][0] : AIM[mode][0], la = p ? p.c[1] : fly ? OVER[fly-1][1] : AIM[mode][1]; let far = 0;
+  if (fly !== E.fly) { if (!E.free || !fly) { E.want = fly === 1 ? 3600 : p ? p.r : GLOBAL; E.drift = 0; } E.fly = fly; }
   if (!calm && on && !p && !E.free && !E.hand) E.drift += dt*.0035; if (p) E.drift = 0;
   if (E.free) { if (!E.hand) { E.lon += E.vx*dt; E.lat += E.vy*dt; const f = calm ? 0 : Math.exp(-dt/220); E.vx *= f; E.vy *= f; } }
   else { const dl = (((t0+E.drift-W.lon0-E.lon)%360)+540)%360-180, dp = la-W.lat0-E.lat; E.lon += dl*kf(560); E.lat += dp*kf(560); far = Math.hypot(dl*Math.cos(la*Math.PI/180),dp)*111; }
   E.lat = cl(E.lat,-78-W.lat0,82-W.lat0); E.want = cl(E.want,240,GLOBAL); E.r = Math.exp(mix(Math.log(E.r),Math.log(Math.max(E.want,Math.min(GLOBAL,far*.6))),kf(480)));
   const close = p ? sm(Math.min(GLOBAL*.95,p.r*3.2),p.r*1.3,E.r) : 0; if (E.key !== key) { E.z += (0-E.z)*kf(140); if (E.z < .02) { E.key = key; E.z = 0; } } else E.z += (close-E.z)*kf(220);
-  E.on = calm ? +(mode >= 1) : cl(E.on+(mode >= 1 ? dt/1900 : -dt/800)); Qn = V.frame(W.lon0+E.lon*k,W.lat0+E.lat*k);
+  E.on = calm ? +(fly || mode >= 1) : cl(E.on+(fly || mode >= 1 ? dt/1900 : -dt/800)); Qn = V.frame(W.lon0+E.lon*k,W.lat0+E.lat*k);
 }
 // the part of the screen where a finger holds the globe: the disc itself, or all the land when it is close
+const OVER = [[-98,56],[-78,38]];
 const AIM = [[-82,14],[-38,20],[10,16],[24,10]];      // each step turns the Earth a little further, from the Americas to where most fires burn
 // where we are: one line for each chapter, filled a step at a time
 let barK = '';
 function progress(F) { const g = F.at, n = n_(F.A.id); let pos = (F.A.id === 'me' || g === scn.length-1 ? 0 : n > 1 ? cl((yf-off[g].top)/vh,0,n-1) : 0)+F.t, before = 0; for (let i=0;i<g;i++) before += n_(ids(i)); pos += before+1; const hide = free || eyeK || F.cover, key = (hide ? 'x' : '')+pos.toFixed(2); if (key === barK) return; barK = key; const e = $('bar'); e.style.opacity = hide ? 0 : 1; let at = 0; [...e.children].forEach((c,i) => { const m = PARTS[i].reduce((a,k) => a+n_(k),0); c.firstChild.style.transform = `scaleX(${cl((pos-at)/m)})`; at += m; }); }
 let held2 = '';
 // the key to the colours of the land, for the scenes where they say who keeps watch
-const KEYED = {alone:() => 'off',all:() => 'own',gap:() => shownAt.gap ? 'own' : '',net:() => step ? 'own' : 'off',state:() => crowd ? 'own' : 'off',planet:() => mode ? 'own' : ''}; let keyAt = '';
+const KEYED = {alone:() => 'off',all:() => 'own',gap:() => shownAt.gap ? 'own' : '',net:() => step ? 'own' : 'off',state:() => crowd ? 'own' : 'off',planet:() => mode ? 'own' : '',fly:() => 'own'}; let keyAt = '';
 function legend(S) {
   const e = $('key'), f = S.t < .3 && !free && !eyeK && $('nav').hidden && KEYED[S.id], now = f ? f() : ''; if (!e.firstChild || e.lang !== L) { const t = (k,c,g,o) => `<span data-k="${k}" style="--c:var(--${c});--g:${g}"><i${o ? ' class="o"' : ''}></i>${C.key[k]}</span>`; e.lang = L; keyAt = ''; e.innerHTML = `<div>${t('none','w-none2','1/1')+t('off','w-own','1/2')+t('own','w-own','1/2')}</div><div>${t('none','w-none','1/1')+t('fire','fire','1/2',1)+t('sat','w-sat','2/1')+t('own','w-own','2/2')}</div>`; }
-  const y = Math.round(wide ? vh-24 : S.top-16), k = [S.id in KEYED && f ? S.id : '',now,y,col].join(); if (k === keyAt) return; keyAt = k; e.style.transform = `translate(${wide ? col+8 : 0}px,${y}px)`; const g = S.id === 'planet';
+  const y = Math.round(wide ? vh-24 : S.top-16), k = [S.id in KEYED && f ? S.id : '',now,y,col].join(); if (k === keyAt) return; keyAt = k; e.style.transform = `translate(${wide ? col+8 : 0}px,${y}px)`; const g = S.id === 'planet' || S.id === 'fly';
   [...e.children].forEach((d,i) => { const on = !!f && g === !!i; d.classList.toggle('on',on); if (on) for (const s of d.children) s.classList.toggle('off',(s.dataset.k === 'own' || s.dataset.k === 'off') && s.dataset.k !== now); });
 }
 function hold(S) {
-  const h = $('hand'), on = S.id === 'planet' && S.t < .3 && !free && !eyeK && V && K && $('nav').hidden; if (h.hidden === on) h.hidden = !on; if (!on) return;
+  const h = $('hand'), on = (S.id === 'planet' || S.id === 'fly') && S.t < .3 && !free && !eyeK && V && K && $('nav').hidden; if (h.hidden === on) h.hidden = !on; if (!on) return;
   const full = E.r < GLOBAL*.62, rad = full ? 0 : Math.tan(Math.asin(Math.min(.98,RE/Math.hypot(K.eye[0],K.eye[1]+RE,K.eye[2]))))/Math.tan(FOV/2)*vh/2*1.06, x0 = wide ? col : 0, y1 = wide ? vh : S.top-16, b = full ? [x0,0,vw-x0,y1] : [Math.max(x0,S.R.x-rad),S.R.y-rad,0,0]; if (!full) { b[2] = Math.min(vw,S.R.x+rad)-b[0]; b[3] = Math.min(y1,S.R.y+rad)-b[1]; } const key = b.map(Math.round).join()+full; if (key === held2) return; held2 = key; Object.assign(h.style,{left:b[0]+'px',top:b[1]+'px',width:b[2]+'px',height:b[3]+'px',borderRadius:full ? 0 : rad+'px'});
 }
 const ywv = new Float32Array(10); let lastNow = 0;
@@ -431,9 +444,9 @@ function live(S) {
 // each step moves its own controls, until a finger does. What has many items on one step goes through them by itself
 let beat = 0; const stepAt = F => Math.round(F.q*(n_(F.id)-1)), shownAt = {};
 function drive(F,dt) {
-  const here = F.id, k = stepAt(F); if (here !== 'planet') E.free = false; if (held && held !== here) held = ''; if (drive.was !== here) { drive.was = here; beat = 0; if (here === 'months') Object.assign(YEAR.months,{t:calm ? 12.5 : 0,on:!calm,p:null}); if (here === 'planet') YEAR.planet.on = !calm; if (here === 'same') pick('kind',0,false); if (here === 'team') pick('dose',calm ? 4 : 0,false); if (here === 'level') pick('tier',0,false); }
+  const here = F.id, k = stepAt(F); if (here !== 'planet' && here !== 'fly') E.free = false; if (held && held !== here) held = ''; if (drive.was !== here) { drive.was = here; beat = 0; if (here === 'months') Object.assign(YEAR.months,{t:calm ? 12.5 : 0,on:!calm,p:null}); if (here === 'planet') YEAR.planet.on = !calm; if (here === 'same') pick('kind',0,false); if (here === 'team') pick('dose',calm ? 4 : 0,false); if (here === 'level') pick('tier',0,false); }
   turned = calm ? 1 : Math.min(1,turned+dt/1100);
-  for (const id of ['car','rider','turn','gap','cmp']) { const v = id === here ? k : F.A.id === id && F.t > 0 ? shownAt[id] : id === here ? 0 : shownAt[id]; if (v != null && shownAt[id] !== v) { shownAt[id] = v; const e = story.querySelector(`[data-swap=at_${id}]`); if (e) { [...e.children].forEach((x,j) => x.classList.toggle('on',j === v)); if (id === 'gap') e.parentNode.querySelector('.phase').classList.toggle('two',v > 0); } } }
+  for (const id of ['car','rider','turn','gap','cmp','fly']) { const v = id === here ? k : F.A.id === id && F.t > 0 ? shownAt[id] : id === here ? 0 : shownAt[id]; if (v != null && shownAt[id] !== v) { shownAt[id] = v; const e = story.querySelector(`[data-swap=at_${id}]`); if (e) { [...e.children].forEach((x,j) => x.classList.toggle('on',j === v)); if (id === 'gap' || id === 'fly') e.parentNode.querySelector('.phase,.far').classList.toggle('two',v > 0); } } }
   if (held === here) return; if (F.t < .1) beat += dt;
   if (here === 'center') { const n = k+1; if (n !== stepN) { stepN = n; [...story.querySelector('.center .rows').children].forEach((e,i) => e.classList.toggle('off',i >= n)); } }
   if (here === 'plans') pick('plan',k,false); if (here === 'net') pick('step',k,false); if (here === 'state') pick('crowd',k,false); if (here === 'first') pick('part',k,false); if (here === 'planet' && !place) pick('mode',k,false);
@@ -514,7 +527,7 @@ gcv.addEventListener('webglcontextlost',e => { e.preventDefault(); save(); }); g
 
 // ---------------------------------------------------------------- start: the words first, the land as soon as it arrives
 page(); size(); measure(); try { const [i,r] = JSON.parse(sessionStorage.getItem('lookout-at'))||[0,0]; if (off[i]) story.scrollTop = ys = off[i].top+r*off[i].h; } catch(e) { } requestAnimationFrame(frame); story.focus({preventScroll:true});
-{ const t = document.createElement('script'); t.src = 'things.js'; t.onload = () => { THINGS = D.things; $('props').innerHTML = KINDS.map(k => `<img data-k="${k}" alt="" src="${THINGS[k].src}" hidden>`).join(''); $('cast0').innerHTML = KINDS.map(k => `<div><img alt="" src="${THINGS[k].src}"><i></i></div>`).join(''); }; document.body.append(t); }
+{ const t = document.createElement('script'); t.src = 'things.js'; t.onload = () => { THINGS = D.things; $('props').innerHTML = [...KINDS,'jet'].map(k => `<img data-k="${k}" alt="" src="${THINGS[k].src}" hidden>`).join(''); $('cast0').innerHTML = KINDS.map(k => `<div><img alt="" src="${THINGS[k].src}"><i></i></div>`).join(''); }; document.body.append(t); }
 const g = document.createElement('script'); g.src = 'ground.js'; g.onload = async () => { const w = await World(gcv); if (!w) { const p = document.createElement('p'); p.className = 'gap small'; p.textContent = C.flat; secs[0].querySelector('p').after(p); measure(); window.__ready = -1; return; } engL = w.line(D.eng,2); routeL = D.st.map(s => w.line(s.r,4)); walkL = w.line(D.walk.path,3); W = w; W.size(); root.classList.add('ready'); crop(); window.__ready = 1; const g3 = document.createElement('script'); g3.src = 'earth.js'; g3.onload = async () => { V = await Wide(W); mine(); window.__ready = 2; }; body.append(g3); }; body.append(g);
 window.__L = {E,get yaw() { return yaw; },go,at:at_,look,unlook,roam,pick,decide,get S() { return S; },get off() { return off; },set scale(v) { scale = v; size(); },story};
 })();

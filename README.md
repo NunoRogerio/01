@@ -38,9 +38,10 @@ Open `index.html` from any web server. No build step, no dependencies, no keys.
 26. No ignition unknown: every real fire of 2026 in California, and how many of each 100 would be known within five minutes: 26 today, 60 if one brand joins, 93 if all do
 27. **2026, month by month**: fires, land burned, first engine, buildings, lives and cost, today and with Lookout
 28. The planet: a year of real fires, who lives near them, and the satellites for where nobody does. It turns under a finger
-29. Rules of the network, what is true, imagined and assumed, and what to ask a firefighter
+29. **Beyond people**, a concept: the same camera under every airliner, with the 83,527 real flights of 3 August 2026
+30. Rules of the network, what is true, imagined and assumed, and what to ask a firefighter
 
-One swipe is one step, 52 in all. The line at the top has one part for each chapter. The corner opens a list of places to go. "Summary" on the first screen goes straight to 22.
+One swipe is one step, 54 in all. The line at the top has one part for each chapter. The corner opens a list of places to go. "Summary" on the first screen goes straight to 22.
 
 ## What is real
 
@@ -57,6 +58,7 @@ The fire, the driver, his week and the people out in these hills that afternoon 
 - `app.css` one page colour, one ink, one glass
 - `things.js` the objects that carry a camera, as pictures, with the place of the lens in each, made by `tools/objects.py` and `tools/things.py`
 - `year.js` the months of 2026, the first minutes and the risk map, made by `tools/months.py`
+- `air.js` one real day of airliners and the fires far from people that they would have passed, made by `tools/planes.py`
 - `facts.js` numbers the story says, made by `tools/story.py`, `tools/region.py`, `tools/year.py` and `tools/planet.py`
 - `ground.js` elevation, light, land cover, lines of sight and the fire, made by `tools/export.py`
 - `earth.js` the region, California and the globe, made by `tools/planet.py`
@@ -81,6 +83,12 @@ Each real fire of 2026 is run again with the alarm it would have had.
 
 What comes out is less than one would hope, and it stays that way: 12% less land burned (6 to 20%), 24% with crews near. The gain is largest in the fires that get away: 22% fewer.
 
+## Airliners, a concept
+
+`python3 tools/planes.py fetch`, then `count` and `pack`. It reads one day of flights from adsb.lol (Open Database License), 3.9 GB, straight through, and keeps only the airliners: 24,887 of them, 83,527 flights, about 7,100 in the air at once. A gap with no receiver is filled by a straight flight when the speed and the height at both ends fit.
+
+"Near" is within 50 km, or five times the plane's height. For every fire of the planet more than 5 km from people, it asks how likely an airliner is to come near in the hour after it starts. Canada 55 in 100, Australia 39, the Brazilian Amazon 36, southern Africa 6, Siberia 4. With 30 km instead: 45, 31, 26, 4, 3. Few people listen for planes in Siberia and in parts of Africa, so the real figures there are higher.
+
 ## Decisions
 
 - Lookout works without being opened. Whoever installs it can see a page with what they helped find (2 January 2027; before, it only ever showed the evacuation order).
@@ -99,5 +107,6 @@ What comes out is less than one would hope, and it stays that way: 12% less land
 - The months move by themselves, round and round, until they are paused or a finger takes them. The same piece in California and on the planet.
 - Each camera is shown in the object that carries it, before the story looks through it. The objects have no brand.
 - The point to insist on is the time between the first flame and the alert. An engine gets there within an hour in 99 of each 100 fires already, so "an hour" is no promise. "No ignition unknown" is.
+- Airliners are shown as a concept and wear the word. No airliner we found looks for smoke. They already send weather readings (WMO, AMDAR), and in Japan they measure gases through a cabin window (ANA and JAXA, GOBLEU).
 - Every number with Lookout is an estimate and says so. A study that disagrees about cost is linked on the last screen.
 - Risk levels follow CAL FIRE's own words and the state's own table, never one of ours.

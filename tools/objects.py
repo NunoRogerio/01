@@ -174,6 +174,24 @@ def plane():
     g=bpy.data.materials.new('blur');g.use_nodes=True;n=g.node_tree.nodes['Principled BSDF'];n.inputs['Alpha'].default_value=.10;n.inputs['Base Color'].default_value=(.3,.3,.3,1);o.data.materials.clear();o.data.materials.append(g);rod((3.03,-.03,.46),(3.03,-.06,1.42),.045,'deep',.02);rod((3.03,.03,.46),(3.03,.06,-.50),.045,'deep',.02)
     rod((.55,0,-.05),(.55,0,-.16),.10,'deep');ball((.55,0,-.24),.15,'deep');e=eye((.60,-.115,-.29),(.4,-.8,-.45),4.6)
     return dict(e=e,cam=(10.5,-13.5,-3.1),at=(-.1,0,.62),lens=70,ground=False,sun=(.3,-.45,.95))
+def jet():                                       # an airliner of no maker in particular, one unit to four metres
+    n=20;F=[(-5.30,.05,.37),(-5.05,.11,.34),(-4.2,.27,.21),(-3.2,.42,.08),(-2.1,.50,0),(3.0,.50,0),(3.65,.49,-.005),(4.25,.41,-.03),(4.68,.29,-.075),(4.92,.155,-.11),(5.02,.04,-.125)];C=lambda x,r,z,y=0:[(x,y+r*math.sin(2*math.pi*k/n),z+r*math.cos(2*math.pi*k/n)) for k in range(n)]
+    def skin(x,t,o=.002):
+        for (x0,r0,z0),(x1,r1,z1) in zip(F,F[1:]):
+            if x0<=x<=x1: u=(x-x0)/(x1-x0);r=r0+(r1-r0)*u+o;z=z0+(z1-z0)*u;return (x,r*math.sin(t),z+r*math.cos(t))
+    loft([C(*a) for a in F],'clay')
+    def foil(y,x0,c,z,t): return [(x0,y,z),(x0-.06*c,y,z+.50*t),(x0-.30*c,y,z+t),(x0-.70*c,y,z+.55*t),(x0-c,y,z+.01),(x0-.70*c,y,z-.25*t),(x0-.30*c,y,z-.45*t),(x0-.06*c,y,z-.35*t)]
+    W=((.0,1.30,2.15,-.30,.13),(.52,1.02,1.86,-.28,.12),(1.75,.28,1.14,-.19,.07),(4.45,-1.28,.50,.06,.035),(4.66,-1.48,.38,.16,.02),(4.80,-1.80,.26,.56,.012))
+    loft([foil(-y,*a) for y,*a in W[:0:-1]]+[foil(y,*a) for y,*a in W],'clay')
+    T=((.0,-3.95,1.02,.40,.05),(.18,-4.05,.94,.41,.05),(1.62,-4.86,.38,.53,.02));loft([foil(-y,*a) for y,*a in T[:0:-1]]+[foil(y,*a) for y,*a in T],'clay')
+    loft([[(x,0,z),(x-.12*c,.05*c,z),(x-.6*c,.04*c,z),(x-c,0,z),(x-.6*c,-.04*c,z),(x-.12*c,-.05*c,z)] for z,x,c in((.30,-3.05,1.95),(.58,-3.45,1.55),(1.95,-4.62,.66),(2.02,-4.72,.54))],'clay')
+    for s in(-1,1):
+        y=1.50*s;loft([C(x,r,z,y) for x,r,z in((-.42,.14,-.60),(-.25,.20,-.60),(.15,.275,-.60),(.65,.315,-.605),(1.0,.315,-.61),(1.17,.285,-.61),(1.20,.262,-.61),(1.10,.245,-.61),(.9,.24,-.61))],'clay',2,False);rod((.90,y,-.61),(.91,y,-.61),.245,'deep',n=48);rod((.9,y,-.61),(1.10,y,-.61),.075,'soft',.01);rod((-.40,y,-.60),(-.70,y,-.60),.095,'deep',.02)
+        mesh([(.80,y-.035,-.34),(-.45,y-.03,-.22),(-.30,y-.03,-.48),(.55,y-.035,-.32),(.80,y+.035,-.34),(-.45,y+.03,-.22),(-.30,y+.03,-.48),(.55,y+.035,-.32)],[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],'clay',0)
+        for k in range(38): x=-2.85+k*.165;t=s*math.radians(76);rod(skin(x,t,-.05),skin(x,t,.0015),.036,'dark',n=14)
+        for a,b,x0,x1 in((3,30,4.40,4.74),(33,58,4.33,4.66),(61,82,4.20,4.50)): g=[[skin(x0+(x1-x0)*i/3-(.10*(j/3) if a>50 else 0),s*math.radians(a+(b-a)*j/3),.004) for j in range(4)] for i in range(4)];mesh([p for r in g for p in r],[(i*4+j,i*4+j+1,i*4+j+5,i*4+j+4) for i in range(3) for j in range(3)],'dark',0)
+    ball((1.95,0,-.49),(.26,.13,.10),'soft');e=eye((1.98,-.045,-.60),(.25,-.55,-.80),4.6)
+    return dict(e=e,cam=(13.2,-15.5,-5.6),at=(-.15,0,.12),lens=72,ground=False,sun=(.25,-.5,.95),ratio=.62)
 def satellite():
     TL=.95
     box((0,0,0),(1.05,1.05,1.35),'clay',.05);rod((0,0,-.62),(0,0,-1.12),.36,'soft',n=64);rod((0,0,-1.10),(0,0,-1.16),.40,'clay',n=64);rod((0,0,-1.155),(0,0,-1.162),.33,'lens',n=64);ring((0,0,-1.16),.345,.030,(0,0,1),'cam')
@@ -187,7 +205,7 @@ def satellite():
     for x,y in((-.35,.35),(.35,-.35)): box((x,y,.72),(.22,.22,.10),'deep',.02)
     return dict(e=V((0,0,-1.16)),cam=(-5.2,-9.2,-.9),at=(0,0,-.08),lens=37,ground=False,sun=(-.35,-.6,.8),ratio=.5)
 
-ALL=dict(car=car,moto=rider,drone=drone,phone=phone,plane=plane,hiker=hiker,sat=satellite)
+ALL=dict(car=car,moto=rider,drone=drone,phone=phone,plane=plane,hiker=hiker,sat=satellite,jet=jet)
 def shoot(k):
     clear();q=ALL[k]();s=bpy.context.scene;c=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',c);s.collection.objects.link(o);s.camera=o;c.lens=q['lens'];c.clip_start=.01;o.location=q['cam'];o.rotation_mode='QUATERNION';o.rotation_quaternion=(V(q['at'])-V(q['cam'])).to_track_quat('-Z','Y')
     l=bpy.data.lights.new('s','SUN');l.energy=3.6;l.angle=.03;l.color=(1,.93,.82);a=bpy.data.objects.new('s',l);s.collection.objects.link(a);a.rotation_mode='QUATERNION';a.rotation_quaternion=V(q['sun']).to_track_quat('Z','Y')
