@@ -56,6 +56,19 @@ def nearest(lon,lat,P,x0,y0,s,least,far):
                     if d<b: b=d
         o[k]=b
     return o
+@nb.njit(parallel=True)
+def around(lon,lat,P,x0,y0,s,R):
+    """how many people live within R km of each fire (the grid keeps quarter people)"""
+    n=len(lon);o=np.zeros(n,np.float32);H,Wd=P.shape
+    for k in nb.prange(n):
+        q=max(.05,math.cos(lat[k]*math.pi/180))*111.32;i=int((lon[k]-x0)/s);j=int((y0-lat[k])/s);rj=int(R/(110.57*s))+1;ri=int(R/(q*s))+1;t=0.
+        for v in range(max(0,j-rj),min(H,j+rj+1)):
+            dy=(y0-(v+.5)*s-lat[k])*110.57
+            for u in range(i-ri,i+ri+1):
+                dx=(x0+(u+.5)*s-lon[k])*q
+                if dx*dx+dy*dy<=R*R: t+=P[v,u%Wd]
+        o[k]=t/4
+    return o
 if __name__=='__main__':
     D=[dt.date(2026,1,1)+dt.timedelta(days=6*k) for k in range(61)];A=[]
     with ThreadPoolExecutor(4) as ex:
@@ -69,5 +82,5 @@ if __name__=='__main__':
         ok=np.array([(i,j) not in still for i,j in zip((a[:,0]/.02).astype(int).tolist(),(a[:,1]/.02).astype(int).tolist())]);a=a[ok];a=a[np.argsort(a[:,1])];l,k=groups(a[:,0].astype(float),a[:,1].astype(float),None,0.,2.)
         n=np.bincount(l,minlength=k);pw=np.bincount(l,a[:,2],minlength=k);o=np.argsort(-a[:,2],kind='stable');first=np.full(k,-1)
         first[l[o[::-1]]]=o[::-1];F.append(np.c_[a[first,0],a[first,1],n,pw,np.full(k,(d-dt.date(2026,1,1)).days)])
-    F=np.concatenate(F);P,x0,y0,s=world_people();P=np.asarray(P);km=nearest(F[:,0].astype(float),F[:,1].astype(float),P,x0,y0,s,40,60.);np.save(w('world/fires.npy'),np.c_[F,km]);print('fires',len(F))
+    F=np.concatenate(F);P,x0,y0,s=world_people();P=np.asarray(P);km=nearest(F[:,0].astype(float),F[:,1].astype(float),P,x0,y0,s,40,60.);np.save(w('world/fires.npy'),np.c_[F,km]);print('fires',len(F));n5=around(F[:,0],F[:,1],P,x0,y0,s,5.);np.save(w('world/people5.npy'),n5);print('people within 5 km of a fire, middle one',int(np.median(n5)))
     for r in(1,2,5,9,20): print('within',r,'km of people:',round(float((km<=r).mean()*100),1),'% of fires,',round(float(F[km<=r,3].sum()/F[:,3].sum()*100),1),'% of the power')

@@ -1,7 +1,7 @@
 'use strict';
 // The wider world: who can see smoke around the fire, in California, and on the planet. Arrives last; the story never waits for it.
 // Same unit as world.js, a kilometre, and the same origin: the globe touches the ground under the fire, so one camera goes from a hillside to the whole Earth.
-const RE = 6371, SATS = 50, TURN = 96.5, HALF = 750/RE;      // FireSat's plan: fifty satellites about 600 km up, each sweeping 1500 km, once around in 96.5 minutes
+const RE = 6371, SATS = 3, TURN = 96.5, HALF = 750/RE, GLOBAL = RE*1.05;      // satellites as they are today: FireSat's three, about 600 km up, each sweeping 1500 km, once around in 96.5 minutes. What Lookout adds is on the ground
 async function Wide(W) {
   const {gl,X,Z} = W, {prog,tex,buf,attr,vao,use,bind,COMMON,quadV} = W.kit, R = D.region, A = D.ca, G = D.globe, bytes = b => Uint8Array.from(atob(b),c => c.charCodeAt(0));
   const [rt,ry,cl0,cc,ct,ga,gm,H] = await Promise.all([picture(R.t),picture(R.you),picture(A.l),picture(A.c),picture(A.t),picture(G.a),picture(G.m),grid(A.h,A.ny,A.nx)]);
@@ -31,37 +31,52 @@ vec2 e=min(u,1.-u);o=vec4(mix(pap,c,inn),al2*mix(smoothstep(.01,.30,min(e.x,e.y)
   const fb = bytes(A.fires), n = A.n, dv = new DataView(fb.buffer), fd = new Float32Array(n*6); for (let i=0;i<n;i++) { const lo = A.b0[0]+dv.getUint16(i*2,true)/65535*(A.b0[1]-A.b0[0]), la = A.b0[2]+dv.getUint16(n*2+i*2,true)/65535*(A.b0[3]-A.b0[2]), x = X(lo), z = Z(la); fd.set([x,high(x,z)+.6,z,fb[n*4+i]/8,fb[n*5+i]/8,fb[n*6+i]/8],i*6); }
   const emberV = vao(() => { buf(fd,0,3,6,0); attr(1,3,6,3); });
 
-  // ---- the globe, worked out per pixel: land in its own colours where somebody would see smoke, blue where nobody would
+  // ---- the globe, worked out per pixel: land in its own colours where somebody would see smoke, blue where nobody would.
+  // A satellite lights a strip while it passes. Cameras on the ground light the land around them and leave it lit; they join from the middle outwards (rev)
   const GLOBE = prog(`out vec2 n;void main(){n=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(n,1.,1.);}`,
-  `in vec2 n;out vec4 o;uniform vec3 R,U,F,eye,page;uniform vec4 k;uniform mat3 Q;uniform float mode,dark,al2;uniform sampler2D uLight,uCov;uniform vec3 sp[${SATS}],sn[${SATS}];uniform float sw[${SATS}];
+  `in vec2 n;out vec4 o;uniform vec3 R,U,F,eye,page;uniform vec4 k,pb;uniform mat3 Q;uniform float rev,pz,dark,al2;uniform sampler2D uLight,uCov,uWide,uYou;uniform vec3 sp[${SATS}],sn[${SATS}];
 void main(){vec3 d=normalize(F+R*(n.x-k.z)/k.x+U*(n.y-k.w)/k.y),oc=(eye+vec3(0.,${RE}.,0.))/${RE}.;float b=dot(oc,d);vec3 mid=oc-d*b;float near=length(mid),e=fwidth(near)*1.2;vec3 air=mix(vec3(.30,.54,.76),vec3(.36,.62,.88),dark);
 vec3 sk=mix(page,air,.55*exp(-max(near-1.,0.)*34.));if(near>1.+e){o=vec4(sk,al2);return;}
-float h=max(1.-near*near,0.);vec3 q=normalize(oc+d*(-b-sqrt(h))),g=Q*q;vec2 uv=vec2(atan(g.y,g.x)/6.2831853+.5,.5-asin(clamp(g.z,-1.,1.))/3.14159265);float v=clamp(uv.y,.002,.998);
+float h=max(1.-near*near,0.);vec3 q=normalize(oc+d*(-b-sqrt(h))),g=Q*q;float lo=atan(g.y,g.x),la=asin(clamp(g.z,-1.,1.));vec2 uv=vec2(lo/6.2831853+.5,.5-la/3.14159265);float v=clamp(uv.y,.002,.998);
 vec3 al=textureLod(uLight,uv,0.).rgb;float gold=textureLod(uCov,vec2(uv.x,v*.5),0.).r,land=smoothstep(.35,.65,textureLod(uCov,vec2(uv.x,.5+v*.5),0.).r),s=0.;
-for(int i=0;i<${SATS};i++){if(sw[i]<.02)continue;float cr=dot(g,sn[i]);if(abs(cr)>${HALF.toFixed(4)})continue;float a=atan(-dot(g,cross(sn[i],sp[i])),dot(g,sp[i]));if(a<0.)a+=6.2831853;s=max(s,sw[i]*(1.-smoothstep(${(HALF*.93).toFixed(4)},${HALF.toFixed(4)},abs(cr)))*exp(-a*${(TURN/6.2831853/6.5).toFixed(4)}));}
-float l=max(smoothstep(.08,.75,gold)*mode,s*.85);float lum=dot(al,vec3(.3,.59,.11));vec3 day=pow(al,vec3(.82))*vec3(1.20,1.08,.88)+vec3(.10,.07,.02),un=mix(mix(vec3(.24,.32,.40),vec3(.66,.75,.83),lum),mix(vec3(.07,.10,.135),vec3(.30,.39,.47),lum),dark);
-vec3 sea=mix(vec3(.66,.77,.85),vec3(.085,.125,.165),dark);sea=mix(sea,mix(vec3(.86,.92,.95),vec3(.20,.30,.38),dark),s*.55);vec3 c=mix(sea,mix(un,day*mix(1.,.90,dark),l),land);
+if(pz>.01){vec2 p=vec2((lo*57.29578-pb.x)/(pb.z-pb.x),(pb.w-la*57.29578)/(pb.w-pb.y)),m=min(p,1.-p);float w=pz*smoothstep(0.,.07,min(m.x,m.y)),y=clamp(p.y,.002,.998)*.5;if(w>0.){al=mix(al,textureLod(uWide,p,0.).rgb,w);gold=mix(gold,textureLod(uYou,vec2(p.x,y),0.).r,w);land=mix(land,smoothstep(.35,.65,textureLod(uYou,vec2(p.x,.5+y),0.).r),w);}}
+for(int i=0;i<${SATS};i++){float cr=dot(g,sn[i]);if(abs(cr)>${HALF.toFixed(4)})continue;float a=atan(-dot(g,cross(sn[i],sp[i])),dot(g,sp[i]));if(a<0.)a+=6.2831853;s=max(s,(1.-smoothstep(${(HALF*.70).toFixed(4)},${HALF.toFixed(4)},abs(cr)))*exp(-a*${(TURN/6.2831853/9).toFixed(4)})*smoothstep(0.,.02,a));}
+float on=1.-smoothstep(rev-.16,rev,acos(clamp(q.y,-1.,1.))),own=smoothstep(.08,.75,gold)*on;float lum=dot(al,vec3(.3,.59,.11));vec3 day=pow(al,vec3(.82))*vec3(1.20,1.08,.88)+vec3(.10,.07,.02),un=mix(mix(vec3(.24,.32,.40),vec3(.66,.75,.83),lum),mix(vec3(.07,.10,.135),vec3(.30,.39,.47),lum),dark);
+vec3 cool=mix(mix(vec3(.42,.66,.84),vec3(.74,.90,1.),lum),mix(vec3(.20,.40,.54),vec3(.52,.80,.96),lum),dark);vec3 sea=mix(vec3(.66,.77,.85),vec3(.085,.125,.165),dark);sea=mix(sea,mix(vec3(.50,.73,.90),vec3(.19,.40,.56),dark),s*.85);vec3 c=mix(sea,mix(mix(un,cool,s*.92),day*mix(1.,.82,dark),own),land);
 float up=dot(q,-d);c*=mix(.80,1.06,smoothstep(-.1,1.,dot(q,normalize(vec3(-.45,.75,-.48)))));c=mix(c,air,.55*pow(1.-max(up,0.),2.6));o=vec4(mix(sk,c,1.-smoothstep(1.-e,1.,near)),al2);}`);
-  const SPARK = prog(`layout(location=0) in vec3 g;layout(location=1) in vec2 k;uniform mat4 M;uniform mat3 Q;uniform vec3 eye;uniform float px,now2;out float a;void main(){vec3 q=g*Q;vec3 oc=(eye+vec3(0.,${RE}.,0.))/${RE}.;float age=fract(now2-k.x);a=smoothstep(0.,.012,age)*(1.-smoothstep(.05,.13,age));float up=dot(q,normalize(oc))-1./length(oc);if(a<.02||up<.0){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}a*=smoothstep(0.,.12,up);gl_Position=M*vec4(q*${(RE*1.001).toFixed(1)}-vec3(0.,${RE}.,0.),1.);gl_PointSize=px*mix(4.6,2.6,smoothstep(0.,.07,age));}`,
-  `in float a;out vec4 o;uniform vec3 hot;uniform float al2;void main(){float r=length(gl_PointCoord-.5)*2.;float c=1.-smoothstep(.35,1.,r);o=vec4(mix(hot,vec3(1.,.86,.62),c*.35),a*al2*(1.-smoothstep(.55,1.,r)));}`);
-  const gb = bytes(G.fires), m = G.n, gv = new DataView(gb.buffer), gd = new Float32Array(m*5), rad = Math.PI/180, ball = (lo,la) => [Math.cos(la*rad)*Math.cos(lo*rad),Math.cos(la*rad)*Math.sin(lo*rad),Math.sin(la*rad)]; for (let i=0;i<m;i++) gd.set([...ball(gv.getUint16(i*2,true)/65535*360-180,gv.getUint16(m*2+i*2,true)/65535*180-90),(gb[m*4+i]+((i*.618)%1)*3.9)/255,gb[m*5+i]],i*5);
-  const sparkV = vao(() => { buf(gd,0,3,5,0); attr(1,2,5,3); });
+  // every camera on the ground is a point that looks, and looks again
+  const LAMP = prog(`layout(location=0) in vec4 g;uniform mat4 M;uniform mat3 Q;uniform vec3 eye;uniform float px,t,rev;out float a;void main(){vec3 q=g.xyz*Q,oc=(eye+vec3(0.,${RE}.,0.))/${RE}.;float up=dot(q,normalize(oc))-1./length(oc),ang=acos(clamp(q.y,-1.,1.)),on=1.-smoothstep(rev-.10,rev,ang);a=0.;if(up<0.||on<.01){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+float w=sin(t*(.9+fract(g.w*7.31)*1.6)+g.w*6.2831853);a=on*smoothstep(0.,.10,up)*(.62+.38*w);gl_Position=M*vec4(q*${(RE*1.0008).toFixed(2)}-vec3(0.,${RE}.,0.),1.);gl_PointSize=px*(1.+.25*w+.9*(1.-smoothstep(0.,.14,abs(rev-.07-ang))));}`,
+  `in float a;out vec4 o;uniform vec3 col;uniform float al2;void main(){float r=length(gl_PointCoord-.5)*2.;o=vec4(col,a*al2*(1.-smoothstep(.5,1.,r)));}`);
+  // fires of the year, each for a few days; where people live close by, a camera has it, and it wears the ring of an alarm
+  const SPARK = prog(`layout(location=0) in vec3 g;layout(location=1) in vec2 k;uniform mat4 M;uniform mat3 Q;uniform vec3 eye;uniform float px,now2,rev,ring,slow;out float a,v,z;void main(){vec3 q=g*Q,oc=(eye+vec3(0.,${RE}.,0.))/${RE}.;float age=fract(now2-k.x)/slow;a=smoothstep(0.,.012,age)*(1.-smoothstep(.06,.14,age));float up=dot(q,normalize(oc))-1./length(oc);v=0.;z=1.;if(a<.02||up<.0){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}a*=smoothstep(0.,.12,up);v=k.y*(1.-smoothstep(rev-.10,rev,acos(clamp(q.y,-1.,1.))))*smoothstep(.030,.045,age)*ring;gl_Position=M*vec4(q*${(RE*1.001).toFixed(1)}-vec3(0.,${RE}.,0.),1.);z=px*mix(4.4,2.8,smoothstep(0.,.07,age))*(1.+.75*v);gl_PointSize=z;}`,
+  `in float a,v,z;out vec4 o;uniform vec3 hot;uniform float al2;void main(){float r=length(gl_PointCoord-.5)*2.,e=2./z;vec3 c=mix(hot,vec3(1.,.86,.62),(1.-smoothstep(.35,1.,r))*.35);c=mix(c,vec3(1.,.97,.94),smoothstep(.62-e*.5,.62+e*.5,r)*v);o=vec4(c,a*al2*(1.-smoothstep(1.-e,1.,r)));}`);
+  const rad = Math.PI/180, ball = (lo,la) => [Math.cos(la*rad)*Math.cos(lo*rad),Math.cos(la*rad)*Math.sin(lo*rad),Math.sin(la*rad)];
+  const spots = (b64,n,b,f) => { const y = bytes(b64), v = new DataView(y.buffer); for (let i=0;i<n;i++) f(ball(b[0]+v.getUint16(i*2,true)/65535*(b[1]-b[0]),b[2]+v.getUint16(n*2+i*2,true)/65535*(b[3]-b[2])),i,y); };
+  const lamps = (b64,n,b) => { const d = new Float32Array(n*4); spots(b64,n,b,(g,i) => d.set([...g,(i*.6180339)%1],i*4)); return {n,v:vao(() => buf(d,0,4))}; };
+  const burning = (b64,n,b) => { const d = new Float32Array(n*5); spots(b64,n,b,(g,i,y) => d.set([...g,(y[n*4+i]+((i*.618)%1)*3.9)/255,y[n*5+i]],i*5)); return {n,d,v:vao(() => { buf(d,0,3,5,0); attr(1,2,5,3); })}; };
+  const ALL = [-180,180,-90,90], world = {lamps:lamps(G.cams,G.nc,ALL),fires:burning(G.fires,G.n,ALL),b:ALL}, near = {};
+  // a place seen closer: more cameras, its own fires and, where the picture from space is too coarse, a finer one
+  const place = k => { const p = D.places[k]; if (!p) return null; if (!near[k]) { near[k] = {b:p.b,lamps:lamps(p.cams,p.n,p.b),fires:burning(p.fires,p.nf,p.b),pic:null}; if (p.a) Promise.all([picture(p.a),picture(p.m)]).then(([a,m]) => { near[k].pic = [tex(7,gl.CLAMP_TO_EDGE,false,() => gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,a)),gray(8,m)]; }); } return near[k]; };
 
   // the globe turns under the camera: which place sits on top, north away from us
   const frame = (lo,la) => { const u = ball(lo,la), e = [-Math.sin(lo*rad),Math.cos(lo*rad),0], s = cross(e,u); return {e,u,s,M:new Float32Array([...e,...u,...s])}; };
-  // five rings of ten satellites around the poles; today four fly
-  const ring = Array.from({length:SATS},(_,i) => { const p = i%5, j = (i/5)|0, O = p/5*Math.PI, inc = 97.8*rad; return {O,inc,u0:(j/10+p/50)*Math.PI*2}; }), sp = new Float32Array(SATS*3), sn = new Float32Array(SATS*3), sw = new Float32Array(SATS);
-  const sats = (min,mode) => { ring.forEach((r,i) => { const u = r.u0+min/TURN*Math.PI*2, c = Math.cos(u), s = Math.sin(u), cO = Math.cos(r.O), sO = Math.sin(r.O), ci = Math.cos(r.inc), si = Math.sin(r.inc); sp.set([cO*c-sO*ci*s,sO*c+cO*ci*s,si*s],i*3); sn.set([sO*si,-cO*si,ci],i*3); sw[i] = i%13 === 0 ? 1 : mode; }); return {sp,sn,sw}; };
+  // around the poles, each on its own path
+  const ring = Array.from({length:SATS},(_,i) => ({O:i/SATS*Math.PI,inc:97.8*rad,u0:i*2.3})), sp = new Float32Array(SATS*3), sn = new Float32Array(SATS*3);
+  const sats = min => { ring.forEach((r,i) => { const u = r.u0+min/TURN*Math.PI*2, c = Math.cos(u), s = Math.sin(u), cO = Math.cos(r.O), sO = Math.sin(r.O), ci = Math.cos(r.inc), si = Math.sin(r.inc); sp.set([cO*c-sO*ci*s,sO*c+cO*ci*s,si*s],i*3); sn.set([sO*si,-cO*si,ci],i*3); }); };
   // where a satellite is, in the story's own space, or nothing when the Earth is in the way
-  const perch = (i,Q,eye,up=1.094) => { const g = [sp[i*3],sp[i*3+1],sp[i*3+2]], q = [dot3(g,Q.e),dot3(g,Q.u),dot3(g,Q.s)].map(v => v*up), oc = [eye[0]/RE,eye[1]/RE+1,eye[2]/RE], d = sub(q,oc), l = Math.hypot(...d), b = dot3(oc,d)/l, h = b*b-dot3(oc,oc)+1; return h > 0 && -b-Math.sqrt(h) < l ? null : [q[0]*RE,q[1]*RE-RE,q[2]*RE]; };
+  const perch = (i,Q,eye,up=1.094) => stand([sp[i*3],sp[i*3+1],sp[i*3+2]],Q,eye,up);
+  const stand = (g,Q,eye,up=1) => { const q = [dot3(g,Q.e),dot3(g,Q.u),dot3(g,Q.s)].map(v => v*up), oc = [eye[0]/RE,eye[1]/RE+1,eye[2]/RE], d = sub(q,oc), l = Math.hypot(...d), b = dot3(oc,d)/l, h = b*b-dot3(oc,oc)+1; return h > 0 && -b-Math.sqrt(h) < l-.002 ? null : [q[0]*RE,q[1]*RE-RE,q[2]*RE]; };
 
   W.back = (K,s,now,w,h) => {
     const q = h/(s.cssH||h); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); let u;
-    if (s.gw > .01) { const Q = s.Q; u = use(GLOBE,K,s,now); gl.uniform4f(u.k,...K.k); gl.uniform1f(u.al2,s.gw); gl.uniform1f(u.mode,s.gmode||0); gl.uniformMatrix3fv(u.Q,false,Q.M); gl.uniform3fv(u['sp[0]'],sp); gl.uniform3fv(u['sn[0]'],sn); gl.uniform1fv(u['sw[0]'],sw); bind(0,T.a); bind(1,T.m); gl.bindVertexArray(quadV); gl.drawArrays(gl.TRIANGLES,0,3);
-      u = use(SPARK,K,s,now); gl.uniformMatrix3fv(u.Q,false,Q.M); gl.uniform1f(u.px,q); gl.uniform1f(u.now2,s.season||0); gl.uniform3f(u.hot,...s.hot); gl.uniform1f(u.al2,s.gw); gl.bindVertexArray(sparkV); gl.drawArrays(gl.POINTS,0,m); }
+    if (s.gw > .01) { const Q = s.Q, p = s.place && place(s.place), z = p ? s.near : 0; u = use(GLOBE,K,s,now); gl.uniform4f(u.k,...K.k); gl.uniform1f(u.al2,s.gw); gl.uniform1f(u.rev,s.rev); gl.uniformMatrix3fv(u.Q,false,Q.M); gl.uniform3fv(u['sp[0]'],sp); gl.uniform3fv(u['sn[0]'],sn); gl.uniform1f(u.pz,p && p.pic ? p.seen = Math.min(1,(p.seen||0)+.04)*z : 0); if (p) gl.uniform4f(u.pb,p.b[0],p.b[2],p.b[1],p.b[3]); bind(0,T.a); bind(1,T.m); if (p && p.pic) { bind(7,p.pic[0]); bind(8,p.pic[1]); } gl.bindVertexArray(quadV); gl.drawArrays(gl.TRIANGLES,0,3);
+      const close = sm(GLOBAL*.9,1500,s.reach), dots = (o,n,al,px) => { if (al < .02 || n < 1) return; gl.uniform1f(u.al2,al); gl.uniform1f(u.px,px); gl.bindVertexArray(o.v); gl.drawArrays(gl.POINTS,0,Math.round(n)); };
+      if (s.rev > .01) { u = use(LAMP,K,s,now); gl.uniformMatrix3fv(u.Q,false,Q.M); gl.uniform1f(u.rev,s.rev); gl.uniform3f(u.col,...s.lamp); dots(world.lamps,world.lamps.n*mix(.36,1,close),s.gw,q*mix(1.75,2.6,close)); if (p) dots(p.lamps,p.lamps.n,s.gw*z,q*2.6); }
+      u = use(SPARK,K,s,now); gl.uniformMatrix3fv(u.Q,false,Q.M); gl.uniform1f(u.now2,s.season||0); gl.uniform1f(u.rev,s.rev); gl.uniform1f(u.ring,s.ring||0); gl.uniform3f(u.hot,...s.hot); gl.uniform1f(u.slow,1); dots(world.fires,world.fires.n,s.gw*(1-z),q); if (p) { gl.uniform1f(u.slow,p.fires.n < 600 ? 2 : 1); dots(p.fires,p.fires.n,s.gw*z,q*1.5); } }
     if (s.stw > .01) { gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); u = use(LAND2,K,{...s,WB:TB,you:0},now); gl.uniform2i(u.N,nx,ny); gl.uniform4f(u.B,...B); gl.uniform1f(u.al2,s.stw); gl.uniform1f(u.gw,Math.min(1,s.gw*2.5)); bind(0,T.l); bind(1,T.c); bind(7,T.t); gl.bindVertexArray(landV); gl.drawElements(gl.TRIANGLES,I.length,gl.UNSIGNED_INT,0); gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
       if (s.embers > .01) { u = use(EMBER,K,s,now); gl.uniform1f(u.px,q*cl(h/q/2*K.k[1]/K.d/.34,.45,1.3)); gl.uniform3f(u.hot,...s.hot); gl.uniform1f(u.al2,s.embers*s.stw); gl.bindVertexArray(emberV); gl.drawArrays(gl.POINTS,0,n); } }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
   };
-  return {frame,sats,perch,sw,high,box:B};
+  return {frame,sats,perch,stand,ball,high,box:B,world,place};
 }

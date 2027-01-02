@@ -4,7 +4,7 @@ import datetime,re
 from zoneinfo import ZoneInfo
 TEN=10
 @nb.njit(parallel=True,fastmath=True)
-def watchers(O,Z,C,A,Q,P,so,TG,dxs,dy,cap,R,sat,M):
+def watchers(O,Z,C,A,Q,P,so,TG,dxs,dy,cap,R,M):
     """for each place: when the first official camera has the smoke, when two of everybody's do, and how many cameras see it within M minutes (counting only the busiest road in sight)"""
     n=len(TG);out=np.zeros((n,3));B_=int(cap)+1;oy,ox=A.shape
     for q_ in nb.prange(n):
@@ -27,7 +27,7 @@ def watchers(O,Z,C,A,Q,P,so,TG,dxs,dy,cap,R,sat,M):
         H=0.;c=0.;q=0.;two=first;done=False
         for b in range(B_):
             if car[b]>c:c=car[b]
-            q+=ph[b];lam=c*CAR+q*PHOTO+(sat if b>=1 else 0.)
+            q+=ph[b];lam=c*CAR+q*PHOTO
             if b<M: cnt+=lam
             if not done and H+lam>=2: two=min(two,b+(2-H)/lam);done=True
             H+=lam
@@ -42,7 +42,7 @@ if __name__=='__main__':
     F=sorted([f for f in fires() if FW<f[0]<FE and FS<f[1]<FN],key=lambda f:f[2]['FireDiscoveryDateTime'])
     # where a fire is said to begin is approximate: the middle answer of the 300 m around it
     TG=np.array([(min(nx-1,max(0,int((f[0]-B[0])/(B[1]-B[0])*nx)+a)),min(ny-1,max(0,int((B[3]-f[1])/(B[3]-B[2])*ny)+b))) for f in F for b in range(-2,3) for a in range(-2,3)])
-    r=np.median(watchers(O,z,C,A,Q,P,3,TG,dxs,dy,30.,10000.,SAT,TEN).reshape(-1,25,3),1);L=[]
+    r=np.median(watchers(O,z,C,A,Q,P,3,TG,dxs,dy,30.,10000.,TEN).reshape(-1,25,3),1);L=[]
     for f,(t0,t2,c) in zip(F,r):
         d=datetime.datetime.fromtimestamp(f[2]['FireDiscoveryDateTime']/1000,ZoneInfo('America/Los_Angeles'));L.append([round(f[0],4),round(f[1],4),name(f[2]['IncidentName']),f[2]['IncidentSize'],d.timetuple().tm_yday-1,round(float(c)),round(float(t2),1),round(float(t0),1)])
     n=np.array([x[5] for x in L]);print(len(L),'fires, all logged by CAL FIRE:',all(f[2]['POOProtectingAgency']=='CAL FIRE' for f in F),'| cameras in ten minutes',n.sum(),'typical',np.median(n),'from',n.min(),'to',n.max(),'| alarm',np.percentile(r[:,1],[50,90,100]).round(1),'official camera',np.percentile(r[:,0],[50,90]).round(1))

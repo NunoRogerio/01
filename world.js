@@ -174,7 +174,7 @@ void main(){float c=cos(s.x),d=sin(s.x);v=q;g=vec2(q.x*c-q.y*d,q.x*d+q.y*c);k=ve
 
   function draw(K,s,now,W,H) {
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(...s.haze,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    if (out.back && (s.stw > .01 || s.gw > .01)) { out.back(K,s,now,W,H); gl.clear(gl.DEPTH_BUFFER_BIT); if (s.stw > .99 && K.d > 1500) return; } bind(7,fields.wide); bind(8,fields.you); const sw = s.stw > .01 ? 1 : 0;
+    if (out.back && (s.stw > .01 || s.gw > .01)) { out.back(K,s,now,W,H); gl.clear(gl.DEPTH_BUFFER_BIT); if (s.gw > .99 || s.stw > .99 && K.d > 1500) return; } bind(7,fields.wide); bind(8,fields.you); const sw = s.stw > .01 ? 1 : 0;
     const close = K.d < 4.6 || s.low, wood = s.wood == null ? 1-sm(6,9.5,K.d) : s.wood;
     let u = use(LAND,K,s,now); gl.uniform4f(u.iso,...(s.iso||[0,0,0,0])); gl.uniform1f(u.wood,wood);
     [near,mid,far].forEach((l,i) => { bind(0,l.light); bind(1,l.cov); gl.uniform2i(u.N,l.nx,l.ny); gl.uniform4f(u.B,l.x0,l.z0,l.x1,l.z1); gl.uniform1i(u.lay,i); gl.uniform1f(u.sw,i === 2 ? sw : 0); if (i === 2 && sw) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND); gl.uniform1f(u.stack,i+2); const h = i === 1 ? near : mid, e = i === 1 ? .05 : .2; gl.uniform4f(u.hole,h.x0+e,h.z0+e,h.x1-e,h.z1-e); if (i) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(i*2,i*4); } gl.bindVertexArray(l.vao); const x = l.idx[i || close ? 0 : 1]; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,x.b); gl.drawElements(gl.TRIANGLES,x.n,gl.UNSIGNED_INT,0); }); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND);

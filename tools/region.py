@@ -65,7 +65,7 @@ def watched(O,Z,W_,dxs,dy,win,mins):
     return out
 if __name__=='__main__':
     q=ground();z=q['z'];z=np.where(z<-50,-9999,z).astype(np.float32);win=window(z.shape);p=w('world/rT.npz')
-    if not os.path.exists(p): T0,T1,T2,T3,C=run(B,z,q['tr'],q['aadt'],q['pop'],1,3,win=win,R=10000.);np.savez_compressed(p,T0=T0,T1=T1,T3=T3)
+    if not os.path.exists(p): T0,T1,T3,C=run(B,z,q['tr'],q['aadt'],q['pop'],1,3,win=win,R=10000.);np.savez_compressed(p,T0=T0,T1=T1,T3=T3)
     T=np.load(p);T0,T1=T['T0'],T['T1'];a=(slice(win[2],win[3]),slice(win[0],win[1]))
     for m in(3,5,10,15): print(m,'min',round(float((T0[a]<=m).mean()*100)),round(float((T1[a]<=m).mean()*100)),'% of the land')
     g=graph();home=HOME
