@@ -2,7 +2,7 @@
 
 One fire behind Mount Hamilton, California, told from every camera that could have seen it.
 
-Lookout is not an app anyone opens. It is a feature inside the cameras of phones, cars, drones, planes and helicopters: it checks photos and video for smoke and shows nothing. What it finds goes to a data center, where detections are joined, checked and approved by a person, and from there to the fire service, with what they need to decide: which stations, how many people, and two plans for the people nearby. The story follows that chain. The only time anyone sees Lookout is when they have to leave.
+Lookout is not an app anyone opens. It is a feature inside the cameras of phones, cars, drones, planes and helicopters: it checks photos and video for smoke and shows nothing. What it finds goes to a data center, where detections are joined and checked. One alarm leaves for the CAL FIRE dispatch center, where a person approves it with what they need to decide in front of them: which stations, how many people, and two plans for the people nearby. The story follows that chain. The only time anyone sees Lookout is when they have to leave.
 
 Open `index.html` through any web server. No build, no dependencies, no keys. English and Portuguese, light and dark.
 
@@ -19,8 +19,8 @@ Open `index.html` through any web server. No build, no dependencies, no keys. En
 5. What every camera can see
 6. A car sees it: what leaves the car, and what stays
 7. A second camera makes it a place
-8. Data center: joins, rules out, measures. You approve
-9. What reaches the firefighters
+8. Data center: joins, rules out, measures. One alarm leaves
+9. CAL FIRE approves the alarm, at the dispatch center. You decide
 10. Which stations, how many people
 11. Two plans: this wind, and if it turns
 12. Smith Creek rolls
@@ -45,7 +45,7 @@ Elevation at 10, 30 and 140 m (USGS, AWS Terrain Tiles). Vegetation at 10 m (ESA
 ## Decisions
 - Light is sight: gold land can be seen, blue land cannot.
 - The camera sends the smoke, the direction, the place and the time. Never the video. So it fits in a satellite message where there is no signal.
-- Nothing reaches the firefighters without a person approving it.
+- CAL FIRE approves the alarm, at its dispatch center, never the data center.
 - Evacuation is ordered by the sheriff. Lookout prepares the zones, the ways out and the hour each one closes.
 - Blue is a civil camera, dark is the official one, red is fire and those who go to it.
 - The card at the top says what time it is and who has the information now.

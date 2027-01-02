@@ -44,7 +44,7 @@ h1{font-size:40px;line-height:44px;letter-spacing:-.025em;margin-bottom:16px}
 h2{font-size:26px;line-height:32px;letter-spacing:-.015em}
 h3{font-size:18px;line-height:24px;margin:56px 0 16px}
 p{margin:0;color:var(--ink2);text-wrap:pretty}
-h2+p{margin-top:4px}
+h2+p,h2+.swap{margin-top:4px}
 .in b,.in strong{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .gap{margin-top:16px}
 .small{font-size:16px;line-height:22px}

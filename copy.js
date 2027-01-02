@@ -39,18 +39,19 @@ function COPY(L) {
     // 7
     {id:'center',at:T('Data center','Centro de dados'),h2:T('Everything goes to the data center','Tudo vai para o centro de dados'),
       steps:[[T('Joins','Junta'),T('Car, rider, drone and phone. One fire, not four.','Carro, moto, drone e telemóvel. Um fogo, não quatro.')],[T('Rules out','Descarta'),T('Chimney, dust, low cloud, glare.','Chaminé, pó, nuvem baixa, reflexo.')],[T('Measures','Mede'),T('Place, size, wind and slope.','Lugar, tamanho, vento e encosta.')]],
-      ask:T('Nothing reaches the firefighters until a person approves it. Today that is you.','Nada segue para os bombeiros sem uma pessoa aprovar. Hoje és tu.'),
-      no:[T('Dismiss','Descartar'),T('Dismissed','Descartado'),T(`An airliner would see it next, at ${hm(plane.m)}. The story goes on.`,`Um avião seria o próximo a vê-lo, às ${hm(plane.m)}. A história segue.`)],
-      yes:[T('Approve','Aprovar'),T(`Approved at ${hm(D.dec)}`,`Aprovado às ${hm(D.dec)}`),T('It goes to the CAL FIRE command center in Morgan Hill.','Segue para o centro de comando da CAL FIRE, em Morgan Hill.')]},
+      after:T('One alarm leaves here, for the CAL FIRE dispatch center in Morgan Hill.','Sai daqui um só alarme, para o centro de despacho da CAL FIRE em Morgan Hill.')},
     // 8
-    {id:'alarm',at:T('Command center','Centro de comando'),h2:T('What reaches the firefighters','O que chega aos bombeiros'),p:[T('Not just an alarm. The answers to what they would ask first.','Não é só um alarme. São as respostas às primeiras perguntas.')],
+    {id:'alarm',at:T('Dispatch center','Centro de despacho'),h2:T('CAL FIRE approves the alarm','A CAL FIRE aprova o alarme'),
+      ask:T('At the dispatch center, a person sees this and decides. Today, that is you.','No centro de despacho, uma pessoa vê isto e decide. Hoje és tu.'),
+      no:[T('Dismiss','Descartar'),T('Dismissed','Descartado'),T(`An airliner would see it next, at ${hm(plane.m)}. The story goes on.`,`Um avião seria o próximo a vê-lo, às ${hm(plane.m)}. A história segue.`)],
+      yes:[T('Approve','Aprovar'),T(`Approved at ${hm(D.dec)}`,`Aprovado às ${hm(D.dec)}`),T('Now, who goes.','Agora é escolher quem vai.')],
       facts:[[T('Where','Onde'),T(`Above Isabel Creek, within ${m_(phone.within)}`,`Acima do Isabel Creek, a menos de ${m_(phone.within)}`)],[T('Size','Tamanho'),T(`${ha(now)} now, ${ha(hour)} in an hour`,`${ha(now)} agora, ${ha(hour)} daqui a uma hora`)],[T('Burning','Arde'),T(`Grass and oak on a ${D.slope}% slope`,`Erva e carvalho, numa encosta de ${D.slope}${S}%`)],[T('In the way','No caminho'),T('No homes, while this wind holds','Nenhuma casa, com este vento')]]},
     // 9
-    {id:'team',at:T('Command center','Centro de comando'),h2:T('Which stations, and how many people','Que quartéis, e quantas pessoas'),p:[T(`In an hour the fire’s perimeter will be ${km(edge)}. In this ground a crew of three closes about ${(Math.round(D.rate*3.28084/100)*100).toLocaleString('en-US')}${S}ft an hour. That takes ${b(N[D.engines]+' engines')}.`,`Daqui a uma hora, o perímetro terá ${km(edge)}. Neste terreno, três pessoas fecham cerca de ${Math.round(D.rate/50)*50}${S}m por hora. São precisas ${b(N[D.engines]+' viaturas')}.`)],
+    {id:'team',at:T('Dispatch center','Centro de despacho'),h2:T('Which stations, and how many people','Que quartéis, e quantas pessoas'),p:[T(`In an hour the fire’s perimeter will be ${km(edge)}. In this ground a crew of three closes about ${(Math.round(D.rate*3.28084/100)*100).toLocaleString('en-US')}${S}ft an hour. That takes ${b(N[D.engines]+' engines')}.`,`Daqui a uma hora, o perímetro terá ${km(edge)}. Neste terreno, três pessoas fecham cerca de ${Math.round(D.rate/50)*50}${S}m por hora. São precisas ${b(N[D.engines]+' viaturas')}.`)],
       dose:T('Engines','Viaturas'),
       out:D.st.map((s,i) => { const who = (i+1)*3, t = hm(s.m), k = s.k.replace(/ /g,S); return [T(`${who} people. ${k} gets there at ${t}, the only station within half an hour.`,`${who} pessoas. ${k} chega às ${t}, o único quartel a menos de meia hora.`),T(`${who} people. ${k} comes from the east, at ${t}.`,`${who} pessoas. ${k} vem de leste e chega às ${t}.`),T(`${who} people. ${k} gets there at ${t}.`,`${who} pessoas. ${k} chega às ${t}.`),T(`${who} people. ${k} gets there at ${t}.`,`${who} pessoas. ${k} chega às ${t}.`),T(`${who} people, enough to close it. ${k} gets there at ${t}, but only if it leaves now.`,`${who} pessoas, o suficiente. ${k} está lá às ${t}, mas só se partir já.`)][i]; })},
     // 10
-    {id:'plans',at:T('Command center','Centro de comando'),h2:T('Two plans for the people up there','Dois planos para quem lá está'),
+    {id:'plans',at:T('Dispatch center','Centro de despacho'),h2:T('Two plans for the people up there','Dois planos para quem lá está'),
       pick:[T('This wind','Este vento'),T('If it turns','Se virar')],
       plan:[[[T('Homes on the road','Casas da estrada'),T(`Evacuation warning. ${D.homes.length} buildings`,`Aviso de evacuação. ${D.homes.length} edifícios`)],[T('Observatory','Observatório'),T(`Evacuation warning. ${D.obs.length} buildings`,`Aviso de evacuação. ${D.obs.length} edifícios`)],['Highway 130',T('Open both ways','Aberta para os dois lados')]],
             [[T('Homes on the road','Casas da estrada'),T(`Evacuation order. West, by ${hm(home)}`,`Ordem: sair para oeste até às ${hm(home)}`)],[T('Observatory','Observatório'),T(`Leaves next. The fire is over ${Math.floor((obs-D.shift)/60)} hours away`,`Sai a seguir. O fogo está a mais de ${Math.floor((obs-D.shift)/60)} horas`)],[T('If the road closes','Se a estrada fechar'),T('The observatory lot, as a last resort','Estacionamento do observatório, em último recurso')]]],
@@ -80,8 +81,8 @@ function COPY(L) {
       play:T('Explore the fire','Explorar o fogo'),again:T('From the start','Do início'),
       chain:[T('From camera to crew','Da câmara à equipa'),[
         [hm(car.m),T('Camera','Câmara'),T('Spots smoke. Sends a direction, not the video.','Vê fumo. Envia a direção, não o vídeo.')],
-        [hm(D.dec),T('Data center','Centro de dados'),T('Turns four detections into one alarm. A person approves it.','Faz de quatro deteções um alarme. Uma pessoa aprova.')],
-        [hm(D.dec),T('Command center','Centro de comando'),T('Gets the place, the growth, the stations and both plans.','Recebe o lugar, o crescimento, os quartéis e os dois planos.')],
+        [hm(phone.m),T('Data center','Centro de dados'),T('Turns four detections into one alarm.','Faz de quatro deteções um alarme.')],
+        [hm(D.dec),T('Dispatch center','Centro de despacho'),T('CAL FIRE approves it, with the stations and both plans at hand.','A CAL FIRE aprova, já com os quartéis e os dois planos à frente.')],
         [hm(D.dec+1),T('Stations','Quartéis'),T('Five engines and a helicopter leave together.','Cinco viaturas e um helicóptero partem juntos.')],
         [hm(D.sensM),T('Crew','Equipa'),T(`Learns of the wind ${warn} minutes ahead. Nobody walks down.`,`Sabe do vento ${warn} minutos antes. Ninguém desce.`)],
         [hm(Math.ceil(D.sensM)),T('People nearby','População'),T('Get one clear order: when, and which way.','Recebe uma ordem clara: quando, e por onde.')]]],
@@ -92,6 +93,7 @@ function COPY(L) {
           ['LCES',T('Every wildland crew works by it. It asks for a human lookout: this adds eyes and never replaces one.','É a regra das equipas florestais. Pede um vigia humano: isto soma olhos, nunca o substitui.')]]],
         [T('Imagined','Imaginado'),[
           [T('The network','A rede'),T('No car, phone or plane shares smoke like this yet.','Nenhum carro, telemóvel ou avião partilha fumo assim, por agora.')],
+          ['CAL FIRE',T('Approves the alarm in this story. It took no part in making it.','Aprova o alarme nesta história, mas não participou nela.')],
           [T('The fire','O fogo'),T('It never happened. In 2020 a real one did reach the observatory.','Nunca aconteceu. Em 2020, um verdadeiro chegou mesmo ao observatório.')]]],
         [T('Assumed','Assumido'),[
           [T('Smoke','Fumo'),T(`Climbs ${m_(20)} a minute. Faster smoke helps the mountain camera most.`,`Sobe ${m_(20)} por minuto. Se subir mais depressa, quem mais ganha é a câmara da montanha.`)],
@@ -102,7 +104,7 @@ function COPY(L) {
         [T('To ask a firefighter','Para perguntar a um bombeiro'),[
           [T('What would have made you walk down anyway?','O que te faria descer na mesma?'),''],
           [T('What is missing from that first alarm?','O que falta naquele primeiro alarme?'),''],
-          [T('Who would you want approving it?','Quem querias que o aprovasse?'),'']]]],
+          [T('How many false alarms a day before you stop looking?','Quantos falsos alarmes por dia, até deixares de olhar?'),'']]]],
       src:T('Terrain: USGS, AWS Terrain Tiles. Vegetation: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Roads, buildings and stations: © OpenStreetMap contributors, OpenFreeMap. ','Terreno: USGS, AWS Terrain Tiles. Vegetação: © ESA WorldCover project 2021, contém dados Copernicus Sentinel modificados (2021), processados pelo consórcio ESA WorldCover. Estradas, edifícios e quartéis: © OpenStreetMap contributors, OpenFreeMap. ')
         + [['https://www.fire.ca.gov/our-impact/achievements/technological-innovation-and-workforce-expansion',T('Cameras','Câmaras')],['https://www.nwcg.gov/page/engines',T('Crew rates','Ritmo das equipas')],['https://www.nwcg.gov/6mfs/day-in-history/lces-june-26-1990','LCES'],['https://www.news.caloes.ca.gov/evacuation-warnings-vs-evacuation-orders/',T('Evacuation terms','Termos de evacuação')],['https://escape.nist.gov/evacuation4',T('Last-resort refuge','Refúgio de último recurso')],['https://www.fs.usda.gov/about-agency/features/busy-airspace',T('Drones','Drones')],['https://news.ucsc.edu/2020/08/mt-hamilton-fire/',T('2020 fire','Fogo de 2020')]].map(([u,t]) => `<a href="${u}">${t}</a>`).join('. ')+'.'}
   ];

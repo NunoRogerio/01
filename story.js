@@ -15,8 +15,8 @@ const choose = s => `<div class="choose">${[s.no,s.yes].map((x,i) => `<button ty
 const inner = s => ({
   title:() => `<div class="acts"><button type="button" class="pill pri" data-go="1">${s.start}</button></div>`,
   car:() => `<div class="sent"><canvas id="crop" width="192" height="192" aria-hidden="true"></canvas><div><strong>${s.sent[0]}</strong>${s.sent[1].join('<br>')}</div></div>${par(s.after,'gap small')}`,
-  center:() => list(s.steps)+swap('ask',[par(s.ask),par(s.no[2]),par(s.yes[2])],choice+1,'gap')+choose(s),
-  alarm:() => list(s.facts),
+  center:() => list(s.steps)+par(s.after,'gap'),
+  alarm:() => swap('ask',[par(s.ask),par(s.no[2]),par(s.yes[2])],choice+1)+list(s.facts)+choose(s),
   team:() => seg('dose',s.dose,[1,2,3,4,5],dose)+swap('dose',s.out.map(x => par(x)),dose,'gap'),
   plans:() => seg('plan',s.h2,s.pick,plan)+swap('plan',s.plan.map(x => list(x)),plan)+par(s.after,'gap small'),
   stay:() => list(s.lces,' lead big'),
@@ -31,7 +31,7 @@ function page() {
   $('free').firstElementChild.innerHTML = ['lick',...D.eyes.map(e => e.k)].map(k => `<button type="button" class="pill" data-eye="${k}">${C.names[k]}</button>`).join('');
   stepN = 0; crop();
 }
-const LONG = {title:140,inside:200,all:180,car:200,center:280,team:300,plans:260,roll:240,gust:190,turn:300,cmp:180};
+const LONG = {title:140,inside:200,all:180,car:200,center:240,alarm:200,team:300,plans:260,roll:240,gust:190,turn:300,cmp:180};
 
 // ---------------------------------------------------------------- the scenes: where we look (c, r: what must fit, in km), when (m, minutes), and what shows
 const A1 = D.arr, SM = D.sensM, step = (a,b) => q => sm(a,b,q);
@@ -43,7 +43,7 @@ const SCENE = {
   all:{c:[-121.640,37.352],r:6.2,az:.35,el:.6,m:[.8,.8],see:0,wb:1,b:q => mix(2,60,sm(0,.6,q)),net:1},
   car:{eye:'car',c:[-121.6065,37.3565],r:1,az:0,el:.4,m:[.9,1]},
   rider:{c:[-121.5965,37.3556],r:1.35,az:-.28,el:.62,m:[1.5,1.7]},
-  center:{c:[-121.628,37.352],r:4.5,az:0,el:1.15,m:[3.5,6],ink:1,turn:0},
+  center:{c:[-121.628,37.352],r:4.5,az:0,el:1.15,m:[3.5,5.9],ink:1,turn:0},
   alarm:{c:[-121.6025,37.3555],r:.95,az:-.1,el:.85,m:[6,6],i1:A1,i2:D.dec+60,iq:0,iso:1},
   team:{c:[-121.655,37.337],r:14.5,az:0,el:.95,m:[6,6.4],routes:1,turn:0},
   plans:{c:[-121.6205,37.3500],r:2.45,az:.05,el:.95,m:[6.4,6.9],i1:60,i2:120,iso:1,turn:.05},
@@ -212,7 +212,7 @@ function pick(w,i,hand) {
   if (hand) held = w === 'dose' ? 'team' : 'plans'; if ((w === 'dose' ? dose : plan) === i) return; if (w === 'dose') dose = i; else plan = i;
   const s = story.querySelector(`[data-seg=${w}]`), p = story.querySelector(`[data-swap=${w}]`); if (!s) return; s.style.setProperty('--k',i); [...s.children].forEach((b,j) => b.setAttribute('aria-checked',j===i)); [...p.children].forEach((b,j) => b.classList.toggle('on',j===i));
 }
-function decide(i) { choice = choice === i ? -1 : i; const s = C.sect[7], b = story.querySelectorAll('[data-choice]'); b.forEach((x,j) => { x.classList.toggle('gone',choice >= 0 && choice !== j); x.innerHTML = choice === j ? CHECK+[s.no,s.yes][j][1] : [s.no,s.yes][j][0]; }); [...story.querySelector('[data-swap=ask]').children].forEach((p,j) => p.classList.toggle('on',j === choice+1)); }
+function decide(i) { choice = choice === i ? -1 : i; const s = C.sect.find(x => x.id === 'alarm'), b = story.querySelectorAll('[data-choice]'); b.forEach((x,j) => { x.classList.toggle('gone',choice >= 0 && choice !== j); x.innerHTML = choice === j ? CHECK+[s.no,s.yes][j][1] : [s.no,s.yes][j][0]; }); [...story.querySelector('[data-swap=ask]').children].forEach((p,j) => p.classList.toggle('on',j === choice+1)); }
 function look(k) { if (!W) return; eyeK = k; leaving = false; const t = C.eye(k,eyeOf(k)), e = $('eye'); e.querySelector('b').textContent = t[0]; e.querySelector('p span').textContent = t[1]; body.classList.add('away'); $('free').hidden = true; e.hidden = false; if (keys) e.querySelector('.x').focus({preventScroll:true}); }
 function unlook() { leaving = true; $('eye').hidden = true; if (free) $('free').hidden = false; else { body.classList.remove('away'); story.focus({preventScroll:true}); } }
 function roam(v) { if (v && !W) return; free = v; body.classList.toggle('away',v); $('free').hidden = !v; if (v) { orb = {az:.1,el:.8,z:1}; $('free').querySelector('input').value = freeM; } else story.focus({preventScroll:true}); }
