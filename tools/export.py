@@ -3,13 +3,7 @@ from geo import *
 import json,base64,scipy.ndimage as nd
 from net import tiles,ll
 import zlib
-def b64(im,name,**k):
-    f=io.BytesIO();im.save(f,'WEBP',**k);d=f.getvalue();print(name,im.size,len(d)//1024,'KB');return base64.b64encode(d).decode()
-gray=lambda a,name,q=72:b64(Image.fromarray(np.clip(a,0,255).astype('uint8')).convert('RGB'),name,quality=q,method=6)
-def pack(a,name):
-    """exact grid: what the neighbours don't predict, low bytes then high bytes, deflated. Never read back from a canvas: browsers may add noise there."""
-    a=np.asarray(a).astype(np.int64);p=np.pad(a,((1,0),(1,0)));r=(a-p[:-1,1:]-p[1:,:-1]+p[:-1,:-1]).astype(np.int16).view(np.uint16).ravel()
-    d=zlib.compress(np.concatenate([r&255,r>>8]).astype('uint8').tobytes(),9);print(name,a.shape,len(d)//1024,'KB');return base64.b64encode(d).decode()
+from export_ import *
 L_=lambda f:np.load(w(f))
 o={}
 for k,f,s in(('near','near','near'),('mid','dem','dem'),('far','far','fine')):
@@ -35,6 +29,6 @@ need=[pack(np.clip(L_(f)/3,0,255).round(),f) for f in('need_lick.npy','need_all.
 fire=[pack(np.minimum(L_(f),180)*20,f) for f in('T.npy','T0.npy')]
 J=lambda o:json.dumps(o,separators=(',',':'),ensure_ascii=False)
 def out(name,t): open(os.path.join(WORK,'..',name),'w').write(t);print(name,len(t)//1024,'KB, gzipped',len(zlib.compress(t.encode(),9))//1024,'KB')
-s=json.load(open(w('story.json')))
+s=json.load(open(w('story.json')));s['w']=json.load(open(w('world/facts.json')))     # the wider world, from planet.py
 out('facts.js','// Made by tools/story.py. Numbers the story uses, all worked out on the real ground.\nconst D='+J(s)+';\n')
 out('ground.js','// Made by tools/export.py. Elevation, light, land cover, lines of sight and the spread of the fire.\nObject.assign(D,'+J(dict(near=o['near'],mid=o['mid'],far=o['far'],need=need,fire=fire))+');\n')

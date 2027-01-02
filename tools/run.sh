@@ -1,5 +1,6 @@
 #!/bin/sh
-# Rebuilds facts.js and ground.js from public data. Needs: pip install numpy scipy pillow scikit-image mapbox-vector-tile
+# Rebuilds facts.js, ground.js and earth.js from public data. Needs the packages listed in README.md
 set -e
 cd "$(dirname "$0")"
-for s in dem cover road net fire story light export; do echo "== $s"; python3 $s.py; done
+mkdir -p ../work/world
+for s in dem cover road net cams fetch wide reach region fire story light earth planet export; do echo "== $s"; python3 $s.py; done

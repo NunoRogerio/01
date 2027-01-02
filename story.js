@@ -4,37 +4,68 @@
 const $ = i => document.getElementById(i), story = $('story'), root = document.documentElement, body = document.body;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, FOV = .62, ids = i => C.sect[i].id;
 let L = 'en'; try { L = localStorage.getItem('lookout-lang') || ((navigator.language||'').startsWith('pt') ? 'pt' : 'en'); } catch(e) { }
-let C = COPY(L), stepN = 0, choice = -1, dose = 0, plan = 0, held = '', W = null;
+let C = COPY(L), stepN = 0, choice = -1, dose = 0, plan = 0, step = 0, mode = 0, place = 0, day = -1, held = '', W = null, V = null; const own = {car:true,phone:true}, at_ = id => C.sect.findIndex(s => s.id === id);
 
 // ---------------------------------------------------------------- the page
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:-6px;margin-right:8px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const par = (s,c='') => `<p${c?` class="${c}"`:''}>${tie(s)}</p>`, list = (a,c='') => `<ul class="rows${c}">${a.map(r => `<li>${r.length > 2 ? `<i>${r[0]}</i>` : ''}<strong>${tie(r[r.length-2])}</strong><span>${tie(r[r.length-1])}</span></li>`).join('')}</ul>`;
 const seg = (id,label,a,k) => `<div class="seg" role="radiogroup" aria-label="${label}" data-seg="${id}" style="--n:${a.length};--k:${k}">${a.map((x,i) => `<button type="button" role="radio" aria-checked="${i===k}" data-i="${i}">${x}</button>`).join('')}</div>`;
 const swap = (id,a,k,c='') => `<div class="swap ${c}" data-swap="${id}" aria-live="polite">${a.map((x,i) => x.replace(/^<(\w+)( class="([^"]*)")?/,(_,t,__,c2) => `<${t} class="${c2||''}${i===k?' on':''}"`)).join('')}</div>`;
+const tab = (id,label,a,k) => `<div class="chips" role="radiogroup" aria-label="${label}" data-seg="${id}">${a.map((x,i) => `<button type="button" role="radio" class="pill" aria-checked="${i===k}" data-i="${i}">${x}</button>`).join('')}</div>`;
+const push = (x,go) => `<${go ? `button type="button" data-go="${go}"` : `div role="img" aria-label="${x.join('. ')}"`} class="push"><span>${x[0]}</span><strong class="t">${x[1]}</strong><span>${tie(x[2])}</span></${go ? 'button' : 'div'}>`;
+const bars = a => { const mx = Math.max(...a.map(x => x[1])); return `<div class="bars">${a.map(x => `<div class="k${x[3]}"><span>${x[0]}</span><strong>${x[2]}</strong><i style="width:${(x[1]/mx*100).toFixed(1)}%"></i></div>`).join('')}</div>`; };
 const choose = s => `<div class="choose">${[s.no,s.yes].map((x,i) => `<button type="button" class="pill${i?' pri':''}${choice >= 0 && choice !== i ? ' gone' : ''}" data-choice="${i}">${choice === i ? CHECK+x[1] : x[0]}</button>`).join('')}</div>`;
 const inner = s => ({
-  title:() => `<div class="acts"><button type="button" class="pill pri" data-go="1">${s.start}</button></div>`,
+  title:() => `<div class="acts"><button type="button" class="pill" data-go="net">${s.sum}</button><button type="button" class="pill pri" data-go="inside">${s.start}</button></div>`,
   car:() => `<div class="sent"><canvas id="crop" width="192" height="192" aria-hidden="true"></canvas><div><strong>${s.sent[0]}</strong>${s.sent[1].join('<br>')}</div></div>${par(s.after,'gap small')}`,
   center:() => list(s.steps)+par(s.after,'gap'),
   alarm:() => swap('ask',[par(s.ask),par(s.no[2]),par(s.yes[2])],choice+1)+list(s.facts)+choose(s),
   team:() => seg('dose',s.dose,[1,2,3,4,5],dose)+swap('dose',s.out.map(x => par(x)),dose,'gap'),
   plans:() => seg('plan',s.h2,s.pick,plan)+swap('plan',s.plan.map(x => list(x)),plan)+par(s.after,'gap small'),
   stay:() => list(s.lces,' lead big'),
-  order:() => `<div class="push" role="img" aria-label="${s.push.join('. ')}"><span>${s.push[0]}</span><strong class="t">${s.push[1]}</strong><span>${tie(s.push[2])}</span></div>`,
-  cmp:() => s.bars.map(([t,a]) => { const mx = Math.max(...a.map(x => x[1])); return `<p class="sub">${t}</p><div class="bars">${a.map(x => `<div class="k${x[3]}"><span>${x[0]}</span><strong>${x[2]}</strong><i style="width:${(x[1]/mx*100).toFixed(1)}%"></i></div>`).join('')}</div>`; }).join(''),
-  end:() => `<div class="acts"><button type="button" class="pill" data-go="0">${s.again}</button><button type="button" class="pill pri" data-free>${s.play}</button></div><h3>${s.chain[0]}</h3>${list(s.chain[1],' lead').replace('<ul','<ul style="--lead:56px"')}`+s.lists.map(([t,a]) => `<h3>${t}</h3><ul class="notes">${a.map(x => `<li><strong>${tie(x[0])}</strong>${tie(x[1])}</li>`).join('')}</ul>`).join('')+`<p class="src">${s.src}</p>`
+  order:() => push(s.push),
+  cmp:() => race(s)+`<div class="table" role="table"><div role="row"><span></span><b role="columnheader">${s.now}</b><b role="columnheader">${s.with}</b></div>${s.table.map(r => `<div role="row"><span role="rowheader">${r[0]}</span><span role="cell">${r[1]}</span><strong role="cell">${r[2]}</strong></div>`).join('')}</div>`,
+  note:() => push(s.push,'me'),
+  me:() => app(s),
+  net:() => seg('step',s.label,s.steps,step)+swap('step',s.out.map(x => par(x)),step,'gap'),
+  state:() => `<div class="bars live gap">${s.bars.map((x,i) => `<div class="k${1-i}"><span>${x[0]}</span><strong>0</strong><i style="width:100%"></i></div>`).join('')}</div>`+seg('mode',s.label,s.mode,mode)+par(s.after,'gap small'),
+  planet:() => swap('place',s.place.map(x => par(x[2])),place)+seg('mode',s.label,s.mode,mode)+tab('place',s.where,s.place.map(x => x[1]),place),
+  end:() => `<div class="acts"><button type="button" class="pill" data-go="title">${s.again}</button><button type="button" class="pill pri" data-free>${s.play}</button></div><h3>${s.chain[0]}</h3>${list(s.chain[1],' lead').replace('<ul','<ul style="--lead:56px"')}`+s.lists.map(([t,a]) => `<h3>${t}</h3><ul class="notes">${a.map(x => `<li><strong>${tie(x[0])}</strong>${tie(x[1])}</li>`).join('')}</ul>`).join('')+`<p class="src">${s.src}</p>`
 }[s.id]||(() => ''))();
+// one fire, growing; two engines that reach it. The line is the fire's size, from facts.js
+const SPAN = 56;
+function race(s) {
+  const top = D.ac[SPAN]*1.04, x = m => (m/SPAN*100).toFixed(2), y = a => (100-a/top*100).toFixed(2), home = Math.min(...D.homes.map(h => h[2])), line = Array.from({length:SPAN+1},(_,m) => `${m ? 'L' : 'M'}${x(m)} ${y(D.ac[m])}`).join(''), at = (m,c,t) => `<i class="${c}" style="left:${x(m)}%;top:${y(along(D.ac,m))}%"></i><span class="${c}" style="left:${x(m)}%;top:${y(along(D.ac,m))}%">${t}</span>`;
+  return `<div class="race" aria-hidden="true"><div><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${line}"/></svg><svg class="done" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${line}"/></svg>${at(D.arr,'with',s.with)}${at(D.late,'now',s.now)}<em style="left:${x(home)}%">${s.home}</em></div></div>`;
+}
+// ---------------------------------------------------------------- what the driver sees: one screen of an app, laid over the land like a sheet, with a window onto the land he watched
+function app(s) {
+  const k = s.kpi.map(x => `<div class="card kpi"><span>${x[0]}</span><strong>${x[1]}</strong><span>${x[2]}</span></div>`).join('');
+  return `<div class="sheet"><p>Lookout</p><h2>${tie(s.h2)}</h2><p class="small">${tie(s.sub)}</p><div class="card hero"><span>${s.hero[0]}</span><strong>${s.hero[1]}</strong>${bars(s.hero[2])}<p class="small">${tie(s.hero[3])}</p></div><div class="two">${k}</div>
+<h3>${s.did}</h3><div class="card log"><div class="sent"><canvas id="crop2" width="192" height="192" aria-hidden="true"></canvas><div><strong>${s.crop[0]}</strong>${tie(s.crop[1])}</div></div>${list(s.log,' lead').replace('<ul','<ul style="--lead:56px"')}</div>
+<h3>${s.cams}</h3><div class="card"><ul class="rows own">${s.own.map(x => `<li><strong id="own-${x[0]}">${x[1]}</strong><span>${tie(x[2])}</span><button type="button" role="switch" class="switch" aria-checked="${own[x[0]]}" aria-labelledby="own-${x[0]}" data-own="${x[0]}"></button></li>`).join('')}</ul></div><p class="small gap">${tie(s.keep)}</p>
+<h3>${s.land}</h3><div class="card land"><span data-when></span><div class="two"><div><strong data-km></strong><span>${s.seen}</span></div><div><strong data-only></strong><span>${s.only}</span></div></div><div class="week" role="radiogroup" aria-label="${s.land}">${s.ini.map((x,i) => `<button type="button" role="radio" data-day="${i}" aria-label="${s.days[i]}"><i><b></b></i><span>${x}</span></button>`).join('')}</div></div><p class="small gap"><span data-fires></span><br>${tie(s.demo)}</p></div><div class="hole" id="hole"></div>`;
+}
+const combo = () => own.car && own.phone ? 'both' : own.car ? 'car' : own.phone ? 'phone' : '', shown = i => i === 7 ? own.phone && (day < 0 || day === 0) : own.car && (day < 0 || day === i);
+function mine() {
+  const e = story.querySelector('.me'), s = C.sect[at_('me')]; if (!e) return; const Y = D.w.you.you[combo()]||{days:Array(7).fill([0,0]),week:[0,0]}, v = day < 0 ? Y.week : Y.days[day], mx = Math.max(...D.w.you.you.both.days.map(x => x[0])), q = n => e.querySelector(n); let m = 0; for (let i=0;i<8;i++) if (shown(i)) m |= 1<<i;
+  q('[data-when]').textContent = day < 0 ? s.week : s.days[day]; q('[data-km]').textContent = s.km2(v[0]); q('[data-only]').textContent = s.km2(v[1]);
+  [...q('.week').children].forEach((b,i) => { b.setAttribute('aria-checked',day === i); b.classList.toggle('dim',day >= 0 && day !== i); b.firstElementChild.style.setProperty('--h',Y.days[i][0]/mx); b.firstElementChild.style.setProperty('--o',Y.days[i][0] ? Y.days[i][1]/Y.days[i][0] : 0); });
+  const n = V ? D.region.pts.filter(p => p[2]&m).length : day < 0 && own.car ? D.w.you.fires[1] : -1; q('[data-fires]').innerHTML = m ? n < 0 ? '' : tie(s.fires(n)) : s.none; for (const b of e.querySelectorAll('[data-own]')) b.setAttribute('aria-checked',own[b.dataset.own]);
+}
 function page() {
   root.lang = L === 'pt' ? 'pt-PT' : 'en'; $('lang').textContent = C.lang; $('lang').setAttribute('aria-label',C.langA); for (const b of document.querySelectorAll('.x')) b.setAttribute('aria-label',C.close); $('free').querySelector('input').setAttribute('aria-label',C.time);
-  story.innerHTML = C.sect.map(s => { const p = (s.p||[]).map(x => par(x)).join(''), x = inner(s), h = s.h1 ? `<h1>${tie(s.h1)}</h1>` : `<h2>${tie(s.h2)}</h2>`, eye = s.eye ? `<div class="acts"><button type="button" class="pill" data-eye="${s.eye}">${s.eyeT}</button></div>` : '';
-    return `<section class="sc ${s.id}${s.tall?' tall':''}"${s.tall?'':` style="height:${LONG[s.id]||160}svh"`}><div class="in">${h}${s.id === 'order' ? x+p.replace('<p','<p class="gap"') : p+x}${eye}</div></section>`; }).join('');
+  story.innerHTML = C.sect.map(s => { const p = (s.p||[]).map(x => par(x)).join(''), x = inner(s), h = s.id === 'me' ? '' : s.h1 ? `<h1>${tie(s.h1)}</h1>` : `<h2>${tie(s.h2)}</h2>`, eye = s.eye ? `<div class="acts"><button type="button" class="pill" data-eye="${s.eye}">${s.eyeT}</button></div>` : '';
+    return `<section class="sc ${s.id}${s.tall?' tall':''}"${s.tall?'':` style="height:${LONG[s.id]||160}svh"`}><div class="in">${h}${s.id === 'order' || s.id === 'note' ? x+p.replace('<p','<p class="gap"') : p+x}${eye}</div></section>`; }).join('');
+  $('here').setAttribute('aria-label',C.menu); $('nav').firstElementChild.innerHTML = C.nav.map(([k,t]) => `<li><button type="button" data-go="${k}">${t}</button></li>`).join('');
   $('free').firstElementChild.innerHTML = ['lick',...D.eyes.map(e => e.k)].map(k => `<button type="button" class="pill" data-eye="${k}">${C.names[k]}</button>`).join('');
-  stepN = 0; crop();
+  stepN = 0; lastBars = ''; crop(); mine();
 }
-const LONG = {title:140,inside:200,all:180,car:200,center:240,alarm:200,team:300,plans:260,roll:240,gust:190,turn:300,cmp:180};
+let lastBars = '', lastPlay = -1, lastApp = false;
+const LONG = {title:140,inside:200,all:180,car:200,center:240,alarm:200,team:300,plans:260,roll:260,gust:190,turn:300,cmp:320,note:150,net:420,state:280,planet:240};
 
 // ---------------------------------------------------------------- the scenes: where we look (c, r: what must fit, in km), when (m, minutes), and what shows
-const A1 = D.arr, SM = D.sensM, step = (a,b) => q => sm(a,b,q);
+const A1 = D.arr, SM = D.sensM;
 const SCENE = {
   title:{c:[-121.6418,37.3420],r:.64,az:-1.3,el:.22,turn:.1,ghost:.08},
   inside:{c:[-121.640,37.346],r:5.2,az:-.75,el:.26,grid:1},
@@ -53,24 +84,33 @@ const SCENE = {
   stay:{c:[-121.6090,37.3510],r:2.05,az:-.05,el:.66,m:[28.7,29],gust:0},
   order:{c:[-121.6115,37.3516],r:.95,az:.1,el:.62,m:[29,34]},
   turn:{c:[-121.6085,37.3538],r:1.05,az:.25,el:.66,m:[36,57.5],walk:1,turn:.25},
-  cmp:{c:[-121.6045,37.3566],r:.62,az:0,el:1.15,m:[0,0],i1:A1,i2:D.late,iq:1,iso:1,turn:0},
+  cmp:{c:[-121.6385,37.3385],r:4.0,az:.25,el:.74,m:[0,SPAN],turn:0},
+  note:{c:[-121.690,37.325],r:23,az:-.1,el:.92,you:1,see:0,turn:.1},
+  me:{c:[-121.690,37.335],r:21,az:0,el:.98,you:1,see:0,turn:0},
+  net:{under:.7,c:[-121.705,37.360],r:32,az:0,el:.98,wide:1,see:0,turn:0},
+  state:{under:1,c:[-119.35,37.22],r:520,az:0,el:1.22,wide:1,see:0,mins:q => mix(.5,5,sm(0,.3,q)),embers:1,turn:0},
+  planet:{under:.45,earth:1,c:[0,0],r:RE*1.05,az:0,el:1.5,wide:1,see:0,globe:1,turn:0},
   end:{c:[-121.6415,37.3420],r:.95,az:1.42,el:.25,net:1,ghost:.08}
 };
-const ZERO = {ghost:.38,see:1,a:60,b:60,wa:0,wb:0,ink:0,grid:0,net:0,i1:60,i2:60,iq:0,iso:0,routes:0,walk:0,gust:0}, KEYS = Object.keys(ZERO);
+const ZERO = {ghost:.38,see:1,a:60,b:60,wa:0,wb:0,ink:0,grid:0,net:0,i1:60,i2:60,iq:0,iso:0,routes:0,walk:0,gust:0,wide:0,you:0,mins:5,embers:0,globe:0}, KEYS = Object.keys(ZERO);
 const scn = C.sect.map(s => ({m:[0,0],turn:.12,...ZERO,...SCENE[s.id],id:s.id})), val = (s,k,q) => typeof s[k] === 'function' ? s[k](q) : s[k];
 
 // ---------------------------------------------------------------- sizes
-let secs = [], dim = [], col = 0, vw = 1, vh = 1, head = 88, wide = false, off = [], tops = [], dpr = 1, scale = 1;
+let secs = [], dim = [], col = 0, vw = 1, vh = 1, head = 88, wide = false, off = [], tops = [], dpr = 1, scale = 1, hole = null;
 const gcv = $('gl'), ocv = $('ov'), g2 = ocv.getContext('2d');
 function size() { vw = innerWidth; vh = innerHeight; wide = vw >= 900 || vw >= 600 && vh <= 560; dpr = Math.min(2,devicePixelRatio||1); gcv.width = Math.round(vw*dpr*scale); gcv.height = Math.round(vh*dpr*scale); ocv.width = vw*dpr; ocv.height = vh*dpr; if (W) W.size(); dropPanes(); }
-function measure() { off = [...story.children].map(e => ({top:e.offsetTop,h:e.offsetHeight,text:e.firstElementChild.firstElementChild.offsetTop})); secs = [...story.children].map(e => e.firstElementChild); col = wide ? secs[0].offsetWidth : 0; off.forEach((o,i) => { o.open = wide ? vh : o.text-8; if (tops[i] == null) tops[i] = o.open; }); }
-const go = i => story.scrollTo({top:i ? off[i].top+vh*.12 : 0,behavior:calm?'auto':'smooth'});
+function measure() { off = [...story.children].map((e,i) => ({top:e.offsetTop,h:e.offsetHeight,text:e.firstElementChild.firstElementChild.offsetTop,me:ids(i) === 'me'})); const ho = $('hole'); hole = ho && ho.offsetHeight ? {y:ho.offsetTop,h:ho.offsetHeight-16,w:ho.offsetWidth-32,x:ho.getBoundingClientRect().left+ho.offsetWidth/2} : null; secs = [...story.children].map(e => e.firstElementChild); col = wide ? secs[0].offsetWidth : 0; off.forEach((o,i) => { o.open = wide ? vh : o.me ? vh+96 : o.text-8; if (tops[i] == null) tops[i] = o.open; }); }
+const go = id => { const i = at_(id), far = Math.abs(off[i].top-story.scrollTop) > vh*6; story.scrollTo({top:!i ? 0 : off[i].me ? off[i].top+off[i].text-(wide ? 120 : vh*.2) : off[i].top+vh*.12,behavior:calm || far ? 'auto' : 'smooth'}); };
+// the part of the screen the words leave to the land; in the driver's app, the land above the sheet and then the window in it
+const open = (top,under=0) => { top -= under*40; return wide ? {x:(col+vw)/2,y:vh/2,w:(vw-col)*.979,h:.8*vh} : {x:vw/2,y:(mix(head*.55,head,under)+top)/2,w:vw,h:Math.max(.12*vh,top-mix(head*.5,head,under))}; };
+function openAt(i,y,top) { const o = off[i]; if (!o.me || wide) return open(top,scn[i].under); const t = o.top+o.text-y; if (t > head || !hole) return open(Math.max(head+60,Math.min(t-16,vh*.8))); return {x:hole.x,y:o.top+hole.y+hole.h/2-y,w:hole.w,h:hole.h}; }
 
 // ---------------------------------------------------------------- scroll to state
 function read(y) {
   const n = scn.length; let i = 0; while (i < n-1 && y >= off[i].top+off[i].h) i++;
   const o = off[i], last = i === n-1, p = (y-o.top)/o.h, dw = last ? 1 : Math.max(.05,(o.h-vh)/o.h), q = cl(last ? (y-o.top)/vh : p/dw), t = last ? 0 : sm(dw,dw+(1-dw)*.94,p), A = scn[i], B = scn[Math.min(n-1,i+1)], S = {A,B,t,q,u:last ? 0 : cl((p-dw)/(1-dw)),i:t < .5 ? i : i+1};
-  for (const k of KEYS) S[k] = mix(val(A,k,q),val(B,k,0),t);
+  for (const k of KEYS) S[k] = mix(val(A,k,q),val(B,k,0),t); const Ra = openAt(i,y,last ? Math.max(0,tops[i]-(y-o.top)) : tops[i]), Rb = openAt(Math.min(n-1,i+1),y,tops[Math.min(n-1,i+1)]); S.R = {}; for (const k in Ra) S.R[k] = mix(Ra[k],Rb[k],t);
+  S.cover = (o.me || last && wide) && o.top+o.text-y < (wide ? 96 : head-8) && (last || o.top+o.h-y > head); S.blind = o.me && !wide && o.top+o.text-y < 0 && !(hole && o.top+hole.y-y < vh);
   S.m = mix(mix(A.m[0],A.m[1],q),B.m[0],t); S.id = ids(S.i); S.q = t < .5 ? q : 0; S.qa = q; S.frame = last ? Math.max(0,tops[i]-(y-o.top)) : mix(tops[i],tops[i+1],t);
   S.top = last || wide ? S.frame : mix(tops[i],Math.min(vh+96,tops[i+1]+(1-S.u)*vh),sm(.06,.5,S.u)); return S;          // between words the land opens; the next ones bring their own paper up
 }
@@ -78,36 +118,38 @@ function read(y) {
 // ---------------------------------------------------------------- camera
 const LENS = {lick:20,car:34,moto:26,drone:30,phone:24,plane:9,hiker:18};
 const seat = k => { const e = eyeOf(k), x = W.X(e.lon), z = W.Z(e.lat); return [x,Math.max(e.z/1000*EX,W.ground(x,z)+.0016),z]; };
-const shift = top => wide ? [col/vw,0] : [0,1-(head*.55+top)/vh];
-function orbit(o,top) {                                    // step back until r fits in the part of the screen the words leave free
-  const T = Math.tan(FOV/2), asp = vw/vh, open = wide ? .8 : Math.max(.12,(top-head*.5)/vh), d = Math.max(o.r/(T*asp*(wide ? (1-col/vw)*.92 : .94)),o.r*Math.sin(o.el)*1.05/(T*open)), c = o.c, eye = [c[0]+d*Math.cos(o.el)*Math.sin(o.az),c[1]+d*Math.sin(o.el),c[2]+d*Math.cos(o.el)*Math.cos(o.az)];
-  eye[1] = Math.max(eye[1],W.ground(eye[0],eye[2])+.12); return {eye,tar:c,fov:FOV,near:.03};
+const shift = R => [2*R.x/vw-1,1-2*R.y/vh];
+function orbit(o,R) {                                      // step back until r fits in the part of the screen the words leave free
+  const T = Math.tan(FOV/2), asp = vw/vh, d = Math.max(o.r/(T*asp*R.w/vw*.94),o.r*Math.sin(o.el)*1.05/(T*R.h/vh)), c = o.c, eye = [c[0]+d*Math.cos(o.el)*Math.sin(o.az),c[1]+d*Math.sin(o.el),c[2]+d*Math.cos(o.el)*Math.cos(o.az)];
+  eye[1] = Math.max(eye[1],W.ground(eye[0],eye[2])+.12); return {eye,tar:c,fov:FOV,near:Math.max(.03,d*.004)};
 }
 const through = (k,tar) => ({eye:seat(k),tar:tar||[W.IG[0],W.IG[1]+.03,W.IG[2]],fov:LENS[k]*Math.PI/180*(vw < vh ? 1.25 : .8),near:.004});
 const blend = (a,b,t) => { const e = sm(0,1,t), d = Math.hypot(...sub(a.eye,b.eye)), eye = mix3(a.eye,b.eye,e); eye[1] += Math.sin(Math.PI*e)*Math.min(.5,d*.12); return {eye,tar:mix3(a.tar,b.tar,sm(0,.9,t)),fov:Math.exp(mix(Math.log(a.fov),Math.log(b.fov),e)),near:e < .02 ? a.near : e > .98 ? b.near : Math.min(a.near,b.near)*1.5}; };
-const spot = (s,q) => ({c:W.at(...s.c),r:s.r,az:s.az+(q-.5)*s.turn,el:s.el});
+const spot = (s,q) => ({c:s.earth ? [0,-RE,0] : W.at(...s.c),r:s.r,az:s.az+(q-.5)*s.turn,el:s.el});
 function view(S) {
   const {A,B,t} = S, a = spot(A,S.qa), b = spot(B,0);
-  if (!A.eye && !B.eye || !t && !A.eye) { const far = Math.hypot(a.c[0]-b.c[0],a.c[2]-b.c[2])/(a.r+b.r); return orbit({c:mix3(a.c,b.c,t),r:Math.exp(mix(Math.log(a.r),Math.log(b.r),t))*(1+Math.sin(Math.PI*t)*Math.min(.9,far*.35)),az:mix(a.az,b.az,t),el:mix(a.el,b.el,t)},S.frame); }
-  const ca = A.eye ? through(A.eye) : orbit(a,S.frame), cb = B.eye ? through(B.eye) : orbit(b,S.frame); return t ? blend(ca,cb,t) : ca;
+  if (!A.eye && !B.eye || !t && !A.eye) { const far = Math.hypot(a.c[0]-b.c[0],a.c[2]-b.c[2])/(a.r+b.r), r = Math.exp(mix(Math.log(a.r),Math.log(b.r),t)), big = Math.max(a.r/b.r,b.r/a.r) > 4; S.rad = r; const u = big ? (r-a.r)/(b.r-a.r) : t; return orbit({c:mix3(a.c,b.c,u),r:big ? r : r*(1+Math.sin(Math.PI*t)*Math.min(.9,far*.35)),az:mix(a.az,b.az,t),el:mix(a.el,b.el,t)},S.R); }      // from a hillside to the planet: size changes by steps of ten, place follows size
+  const ca = A.eye ? through(A.eye) : orbit(a,S.R), cb = B.eye ? through(B.eye) : orbit(b,S.R); return t ? blend(ca,cb,t) : ca;
 }
 
-// ---------------------------------------------------------------- four cameras, nothing to see: small windows in the first scene
-const VIEWS = ['phone','car','drone','plane']; let panes = [], turnOf = 0;
+// ---------------------------------------------------------------- six cameras, nothing to see: small windows in the first scene
+const VIEWS = ['phone','car','drone','plane','heli','sat'], ROWS = 3; let panes = [], turnOf = 0;
 const dropPanes = () => { panes.forEach(p => p.free()); panes = []; };
-function paneBox(i,top) { const g = 16, x0 = wide ? col+32 : 16, x1 = vw-(wide ? 96 : 16), y0 = wide ? vh*.14 : head, y1 = wide ? vh*.86 : Math.max(head+80,top-24), w = (x1-x0-g)/2, h = (y1-y0-g)/2; return [x0+(i%2)*(w+g),y0+(i>>1)*(h+g),w,h]; }
+function paneBox(i,top) { const g = 16, x0 = wide ? col+32 : 16, x1 = vw-(wide ? 96 : 16), y0 = wide ? vh*.14 : head, y1 = wide ? vh*.86 : Math.max(head+80,top-24), w = (x1-x0-g)/2, h = (y1-y0-g*(ROWS-1))/ROWS; return [x0+(i%2)*(w+g),y0+(i>>1)*(h+g),w,h]; }
 function paneCam(k,now) {                                  // each from a real place, each doing what it was doing anyway
   const aim = (e,br,pitch,o) => { const a = br*Math.PI/180; return {eye:e,tar:[e[0]+Math.sin(a)*3,e[1]+Math.tan(pitch*Math.PI/180)*3,e[2]-Math.cos(a)*3],...o}; };
   if (k === 'phone') return aim(seat('phone'),62+1.5*Math.sin(now*.33),-4+.5*Math.sin(now*.51),{fov:.74,near:.004});
   if (k === 'car') { const f = CAR+(now*.0009)%.05, a = W.drive(f), b = W.drive(f+.0019); return {eye:[a[0],a[1]+.0023,a[2]],tar:[b[0],b[1]+.0026,b[2]],fov:.84,near:.0012}; }
   if (k === 'drone') return aim(seat('drone'),112+10*Math.sin(now*.11),-12,{fov:.9,near:.01});
+  if (k === 'heli') { const a = now*.05, e = W.at(-121.655+.006*Math.cos(a),37.330+.004*Math.sin(a),260); return aim(e,38+12*Math.sin(now*.09),-20,{fov:.95,near:.01}); }
+  if (k === 'sat') { const p = W.at(-121.655+.0008*(now%60),37.352,0); return {eye:[p[0],70,p[2]+6],tar:p,fov:.085,near:20}; }
   const e = W.at(-121.726+.0011*(now%30),37.327,0); e[1] = 2.6*EX; return aim(e,70,-15,{fov:.7,near:.05});
 }
 const CAR = .70;
 
 // ---------------------------------------------------------------- what is drawn over the land
 // colours of the land and of its marks: on the land, blue and red keep their strength in both themes
-const css = () => { const c = getComputedStyle(root), v = n => c.getPropertyValue(n).trim(), rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255), o = {}; for (const n of ['page','ink','ink2','civil','surface','fire']) o[n] = v('--'+n); o.dark = c.colorScheme.includes('dark') ? 1 : 0; o.haze = rgb(o.page); o.sky = o.dark ? [.095,.145,.20] : [.60,.74,.86]; o.dayHaze = [.867,.894,.914]; o.daySky = [.60,.74,.86]; o.eyeHaze = o.dark ? [.40,.47,.54] : o.haze; o.eyeSky = o.dark ? [.19,.28,.38] : o.sky; o.civil = o.dark ? '#3BA3E0' : '#1279B8'; o.fire = o.dark ? '#E4481D' : '#C8340C'; o.ring = '#F6F8F9'; o.red = rgb(o.fire); return o; };
+const css = () => { const c = getComputedStyle(root), v = n => c.getPropertyValue(n).trim(), rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255), o = {}; for (const n of ['page','ink','ink2','civil','surface','fire']) o[n] = v('--'+n); o.dark = c.colorScheme.includes('dark') ? 1 : 0; o.haze = rgb(o.page); o.sky = o.dark ? [.095,.145,.20] : [.60,.74,.86]; o.dayHaze = [.867,.894,.914]; o.daySky = [.60,.74,.86]; o.eyeHaze = o.dark ? [.40,.47,.54] : o.haze; o.eyeSky = o.dark ? [.19,.28,.38] : o.sky; o.civil = o.dark ? '#3BA3E0' : '#1279B8'; o.fire = o.dark ? '#E4481D' : '#C8340C'; o.ring = '#F6F8F9'; o.beam = o.dark ? '#8CD0FF' : '#FFFFFF'; o.red = rgb(o.fire); o.hot = rgb(o.dark ? '#FF6A33' : '#D8400F'); return o; };
 let T = css(); const retint = () => { T = css(); }; matchMedia('(prefers-color-scheme:dark)').addEventListener('change',retint); new MutationObserver(retint).observe(root,{attributes:true,attributeFilter:['data-theme']});
 const mem = {}; let K, k60 = 1;
 const fade = (k,on) => mem[k] = calm ? +on : (mem[k]||0)+((on?1:0)-(mem[k]||0))*k60;
@@ -129,7 +171,32 @@ function setTags(floor) {
 const LOT = .6254, back = m => m < 38 ? 1 : mix(1,LOT,cl((m-38)/8));                              // the engine waits by the road, then leaves west while it can
 const ride = m => m < A1 ? cl((m-D.dec-1)/(A1-D.dec-1)) : back(m);
 const WRONG = [[-121.6717,37.3670],[-121.6095,37.3782],[-121.6205,37.3265],[-121.6431,37.3409]];   // a ranch house, a ranch track, Mount Isabel, a car parked at the observatory
-let gusts = [], engL, routeL = [], walkL, netPts, homeF;
+let gusts = [], engL, routeL = [], walkL, netPts, homeF, NW = null, turnLon = 0, turnLat = 0, drag = 0, grab = false, Qn = null;
+const beam = (p,a,b,al) => { if (!p || !a || !b || al < .02) return; const g = g2.createLinearGradient(p[0],p[1],(a[0]+b[0])/2,(a[1]+b[1])/2); g.addColorStop(0,T.beam+'E6'); g.addColorStop(1,T.beam+'40'); g2.globalAlpha = al; g2.fillStyle = g; g2.beginPath(); g2.moveTo(p[0],p[1]); g2.lineTo(a[0],a[1]); g2.lineTo(b[0],b[1]); g2.fill(); g2.globalAlpha = 1; };
+// a satellite: a body and two wings
+const craft = (p,al,k=1) => { if (!p || al < .02) return; g2.save(); g2.translate(p[0],p[1]); g2.rotate(-.5); g2.globalAlpha = al; for (const [c,w] of [[T.ring,3],[T.civil,0]]) { g2.fillStyle = g2.strokeStyle = c; g2.lineWidth = w; for (const [x,y,a,b] of [[-3*k,-3*k,6*k,6*k],[-12*k,-2*k,7*k,4*k],[5*k,-2*k,7*k,4*k]]) { if (w) g2.strokeRect(x,y,a,b); else g2.fillRect(x,y,a,b); } } g2.restore(); g2.globalAlpha = 1; };
+// everyone who can see, what they send, and who goes. Santa Clara and Morgan Hill are real places; the data center is imagined
+function network(S,now,on,show,ig,fp) {
+  const n0 = fade('nw',on('net'))*show, R = D.region; if (!NW) { const r = dice(9); NW = {eyes:R.eyes.filter(e => e[1] < 37.665 && e[1] > 37.075 && e[0] > -122.10 && e[0] < -121.34).map(e => ({p:W.at(e[0],e[1],40),car:e[2] === 'c',f:r(),v:.10+.07*r(),h:3+5*r()})),cams:R.cams.map(c => W.at(c[0],c[1],40)),pts:R.pts.map(p => W.at(p[0],p[1],40)),dc:W.at(-121.955,37.372,60),disp:W.at(-121.6545,37.1305,60),oso:W.at(D.first.lon,D.first.lat,40)}; }
+  const arc = (a,b,f,h) => P([mix(a[0],b[0],f),mix(a[1],b[1],f)+Math.sin(Math.PI*f)*h,mix(a[2],b[2],f)]), curve = (a,b,h,c,w,al,to=1) => { if (al < .02 || to < .01) return; g2.globalAlpha = al; g2.strokeStyle = c; g2.lineWidth = w; g2.lineCap = 'round'; g2.beginPath(); for (let i=0;i<=24;i++) { const p = arc(a,b,i/24*to,h); if (p) g2[i?'lineTo':'moveTo'](p[0],p[1]); } g2.stroke(); g2.globalAlpha = 1; };
+  if (n0 > .02) { const k0 = fade('k0',step === 0)*n0, k1 = fade('k1',step >= 1)*n0, k2 = fade('k2',step >= 2)*n0, slow = (k,on) => mem[k] = calm ? +on : (mem[k]||0)+((on?1:0)-(mem[k]||0))*k60*.35, k3 = slow('k3',step >= 3), k4 = slow('k4',step === 4), a3 = k3*n0, a4 = k4*n0;
+    for (const c of NW.cams) dot(P(c),3.4,T.ink,n0*mix(.35,1,step === 0 ? k0 : 0),T.ring);
+    // today: one mountain away, one line of sight
+    if (k0 > .02) { track(P(NW.oso),fp,T.ink,2,k0*.8); tag('oso',P(NW.oso),C.lab.oso,k0); curve(NW.oso,NW.disp,7,T.ink,2,k0*.45); }
+    // with everyone: satellites pass over, and everything runs to one place
+    if (k1 > .02) for (let i=0;i<3;i++) { const f = ((now*.045+i*.34)%1)*2-1, x = -22+i*20+f*4, q = [x,24,f*-46+W.Z(37.36)], e = Math.cos(f*1.5), g = [x-1,.3,q[2]-3]; beam(P(q),P([g[0]-9,g[1],g[2]]),P([g[0]+9,g[1],g[2]]),k1*e*.75); craft(P(q),k1*sm(0,.35,e)); if (i === 1) tag('sat',P(q),C.lab.sat,k1*sm(.3,.7,e),{side:'r'}); if (k2 > .02) for (let j=0;j<3;j++) { const u = (now*.35+j/3)%1, p = P(mix3(q,NW.dc,u)); dot(p,2.4,T.civil,k2*e*Math.sin(Math.PI*u)*.9); } }
+    for (const e of NW.eyes) { dot(P(e.p),e.car ? 2.6 : 2.1,T.civil,k1*.95); if (k2 > .02) for (const o of [0,.035]) { const f = ((now*e.v*1.6+e.f-o)%1+1)%1, u = f*f*(3-2*f); dot(arc(e.p,NW.dc,u,e.h),o ? 1.3 : 2,T.civil,k2*mix(1,.5,a3)*Math.sin(Math.PI*f)*(o ? .5 : .95)); } }
+    if (k2 > .02) { const p = P(NW.dc); pulse(p,11,T.civil,k2,now*1.3); dot(p,10,T.civil,k2,T.ring); tag('dc',p,C.lab.data,k2,{gap:16,side:'t'}); }
+    // one alarm, one decision, and the stations it picks; then they roll, by the roads they would really take
+    if (a3 > .02) { const g1 = sm(0,.35,k3), g3 = sm(.4,.8,k3), u = (now*.5)%1, dim = mix(1,.35,k4); curve(NW.dc,NW.disp,5,T.fire,4,a3*dim,g1); dot(arc(NW.dc,NW.disp,u,5),5,T.fire,a3*g1*dim*Math.sin(Math.PI*u),T.ring);
+      D.st.forEach((s,i) => { const q = W.at(s.lon,s.lat,50); curve(NW.disp,q,4,T.fire,1.6,a3*g3*.8*mix(1,.25,k4),sm(.4+i*.05,.7+i*.05,k3)); dot(P(q),5.5,T.fire,a3*g3,T.ring); tag('ns'+i,P(q),s.k,a3*g3*(i < 2 ? 1 : 1-k4),{short:s.k.replace('San José ',''),side:['l','r','t','l','b'][i]}); });
+      const p = P(NW.disp), on2 = sm(.15,.4,k3); dot(p,10,T.fire,a3*on2,T.ring); tag('disp',p,C.lab.disp,a3*on2,{gap:16,side:'b',short:C.lab.disp2});
+      if (a4 > .02) { D.st.forEach((s,i) => { const f = (now*.055+i*.13)%1; dot(P(routeL[i].at(f),30),4.5,T.ring,a4*sm(0,.05,f)*sm(1,.95,f),T.fire); }); const f = (now*.09)%1, al = W.at(...D.alma,60), h = arc(al,ig,f,4); dot(h,6,T.fire,a4*Math.sin(Math.PI*f),T.ring); tag('nh',h,C.lab.heli,a4*sm(0,.2,f)*sm(1,.8,f)); } }
+    dot(fp,7,T.fire,n0,T.ring); pulse(fp,8,T.fire,n0,now); tag('fire3',fp,C.lab.fire,n0,{side:'r'}); }
+  // the land one driver watched, and the real fires that began there
+  const y0 = fade('yo',on('note','me'))*show; if (y0 > .02) { let mk = 0; for (let i=0;i<8;i++) if (on('note') ? i === 6 : shown(i)) mk |= 1<<i; NW.pts.forEach((p,i) => { const h = D.region.pts[i][2]&mk; if (!on('note')) dot(P(p),h ? 5.5 : 2.6,h ? T.fire : T.ink,y0*(h ? 1 : .38),h ? T.ring : ''); }); if (on('note')) { dot(fp,7,T.fire,y0,T.ring); tag('yf',fp,'Isabel Creek',y0); } }
+  const e0 = fade('pl',on('planet'))*show; if (e0 > .02 && Qn) { for (let i=0;i<SATS;i++) { const v = V.sw[i]; if (v < .05) continue; const w = V.perch(i,Qn,K.eye), p = w && P(w); if (!p) continue; const big = i%13 === 0 && mode === 0; if (big) { craft(p,e0*v,.8); tag('ps'+i,p,C.lab.sat,e0*sm(.40,.28,Math.hypot(p[0]-S.R.x,p[1]-S.R.y)/Math.min(S.R.w,S.R.h)),{gap:12}); } else dot(p,2.2,T.ring,e0*v*.95,T.civil); } }
+}
 function overlay(S,now) {
   g2.setTransform(dpr,0,0,dpr,0,0); g2.clearRect(0,0,vw,vh); const id = free ? 'free' : S.id, on = (...a) => a.includes(id), m = S.m, clear = 1-sm(0,.35,eyeT), show = (1-S.grid)*clear, floor = wide || free ? vh-40 : S.top-52, ig = W.IG, smoke = [ig[0],ig[1]+Math.min(.34,W.top(m)*.55),ig[2]];
   // through a camera: only the smoke, ringed
@@ -156,6 +223,11 @@ function overlay(S,now) {
     const fb = fade('fb',on('team','gust'))*show; dot(fp,7,T.fire,fb,T.ring); pulse(fp,8,T.fire,fb,now); tag('fire2',fp,C.lab.fire,fb);
     const ea = fade('en',on('roll','way','gust','stay','order','turn') || id === 'free' && m > D.dec+1)*show; if (ea > .02) { const p = P(engL.at(ride(m)),4); if (on('roll')) { const s = P(W.at(D.st[0].lon,D.st[0].lat,6)); dot(s,5,T.ink,ea,T.ring); tag('st0b',s,D.st[0].k,ea*sm(8.5,10,m),{side:'b'}); } dot(p,8,T.fire,ea,T.ring); tag('en',p,C.lab.engine,ea,{side:on('turn','way') ? 'r' : 't'}); }
     const ha = fade('he',(on('roll','way') || id === 'free') && m > D.dec+5)*show; if (ha > .02) { const f = cl((m-D.dec-5)/(D.heli-D.dec-5)), a = W.at(...D.alma,700), b = [ig[0]+.45*Math.cos(now*.35),ig[1]+.42,ig[2]+.45*Math.sin(now*.35)], p = P(mix3([a[0],1.9,a[2]],b,sm(0,1,f))); dot(p,7,T.fire,ha,T.ring); tag('he',p,C.lab.heli,ha); }
+    // a satellite goes over while the engine is on the road
+    const sa = fade('sky',on('roll') && m > 14.5 && m < 22)*show; if (sa > .02) { const f = (m-SKY)/4, p = [ig[0]-2.1+f*1.2,ig[1]+3.3,ig[2]-f*6]; beam(P(p),P([ig[0]-.28,ig[1],ig[2]]),P([ig[0]+.28,ig[1],ig[2]]),sa*sm(1,.2,Math.abs(f))); const q = P(p); craft(q,sa); tag('sky',q,C.lab.sat,sa,{side:'r'}); }
+    // the same road twice: who was told first
+    const ra2 = fade('race',on('cmp'))*show; if (ra2 > .02) { const go = (a,b) => cl((m-a-1)/(b-a-1)), f1 = go(D.dec,D.arr), f2 = go(D.first.a,D.late), s0 = P(W.at(D.st[0].lon,D.st[0].lat,6)); dot(s0,5,T.ink,ra2,T.ring); tag('st0c',s0,D.st[0].k,ra2*(f1 < .25 ? 1 : 0),{side:'b'}); const p2 = P(engL.at(f2),4), p1 = P(engL.at(f1),4); dot(p2,8,T.ink2,ra2,T.ring); tag('r2',p2,C.lab.now,ra2,{side:'b'}); dot(p1,8,T.fire,ra2,T.ring); tag('r1',p1,C.lab.with,ra2,{side:'t'}); if (m < 8) { dot(fp,6,T.fire,ra2,T.ring); pulse(fp,8,T.fire,ra2,now); } }
+    if (V) network(S,now,on,show,ig,fp);
     // the people on the hill
     const pa = fade('hm',on('plans','order','turn'))*show; if (pa > .02) { const red = on('plans') ? mem.plan||0 : on('order') ? 1 : 0; D.homes.forEach((h,i) => { const p = P(W.at(h[0],h[1],6)), lost = on('turn') && m > h[2]; dot(p,lost ? 5 : 6,lost ? '#1B1A1A' : red > .5 ? T.fire : T.surface,pa,lost ? T.fire : red > .5 ? T.ring : T.ink); if (red > .5 && !(i%2)) pulse(p,7,T.fire,pa*.8,now+i*.37); }); const h0 = D.homes[on('turn') ? 7 : 2]; tag('hm',P(W.at(h0[0],h0[1],6)),on('turn') ? C.lab.home : C.lab.homes,pa,{side:'t'}); if (on('plans')) { const o = P(W.at(-121.6405,37.3422,20)); dot(o,7,red > .5 ? T.fire : T.surface,pa,red > .5 ? T.ring : T.ink); tag('ob',o,C.lab.obs,pa); } }
     // and leaving, west
@@ -169,7 +241,7 @@ function overlay(S,now) {
       for (let j=-2;j<=2;j++) { const a = spot2(run-.05,j*.55), b = spot2(run,j*.55); if (!a || !b) continue; const an = Math.atan2(b[1]-a[1],b[0]-a[0]); stroke([[b[0]-11*Math.cos(an-.55),b[1]-11*Math.sin(an-.55)],b,[b[0]-11*Math.cos(an+.55),b[1]-11*Math.sin(an+.55)]],wa); }
       if (on('gust')) { g2.setLineDash([2,8]); stroke(Array.from({length:14},(_,i) => spot2(mix(run+.05,.96,i/13),0)),wa); g2.setLineDash([]); tag('soon',spot2(mix(run,1,.5),0),C.lab.soon,wa,{gap:-12}); } g2.globalAlpha = 1; }
     // the hour each outline stands for
-    for (const [k,id2,ms] of [['alarm','alarm',[D.arr,D.dec+60]],['wind','plans',[60,120]],['turn','plans',[60,120]],['cmp','cmp',[D.arr,D.late]]]) { const a = fade('tip'+k,on(id2) && (id2 !== 'plans' || (k === 'turn') === (plan === 1)))*show; if (a > .02) D.tips[k].forEach((q,i) => tag('tip'+k+i,P(W.at(...q,3)),hm(ms[i]),a,{gap:4,side:k === 'turn' || k === 'cmp' && i ? 'b' : i ? 'r' : 't'})); }
+    for (const [k,id2,ms] of [['alarm','alarm',[D.arr,D.dec+60]],['wind','plans',[60,120]],['turn','plans',[60,120]]]) { const a = fade('tip'+k,on(id2) && (id2 !== 'plans' || (k === 'turn') === (plan === 1)))*show; if (a > .02) D.tips[k].forEach((q,i) => tag('tip'+k+i,P(W.at(...q,3)),hm(ms[i]),a,{gap:4,side:k === 'turn' ? 'b' : i ? 'r' : 't'})); }
   }
   const gr = S.grid*clear; if (gr > .5) VIEWS.forEach((k,i) => { const b = paneBox(i,S.frame), w = (g2.font = '600 13px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif',Math.ceil(g2.measureText(C.names[k]).width))+16, a = sm(.5,1,gr); g2.globalAlpha = a; g2.fillStyle = T.surface; g2.beginPath(); g2.roundRect(b[0]+8,b[1]+b[3]-32,w,24,8); g2.fill(); g2.fillStyle = T.ink; g2.textBaseline = 'middle'; g2.fillText(C.names[k],b[0]+16,b[1]+b[3]-19.5); g2.globalAlpha = 1; });
   setTags(floor);
@@ -181,53 +253,67 @@ function frame(ts) {
   requestAnimationFrame(frame); if (!off.length) return; if (ts-moved > 1500 && (skip = !skip)) return; const dt = Math.min(80,ts-tl); tl = ts; const now = calm ? 4 : (ts-t0)/1000, y = story.scrollTop, kf = ms => calm ? 1 : 1-Math.exp(-dt/ms); k60 = kf(150);
   ys += (y-ys)*kf(85); if (Math.abs(y-ys) < .3) ys = y; off.forEach((o,i) => { tops[i] += (o.open-tops[i])*kf(120); });
   if (y !== lastY || eyeK || free || tops.some((v,i) => Math.abs(v-off[i].open) > 1)) { moved = ts; lastY = y; }
-  S = read(ys); drive(S); const tw = fade('plan',plan === 1); if (S.A.id === 'plans' && S.t < .5 || S.id === 'plans') S.iq = tw; const top = Math.round(S.top)+'px'; if (top !== lastTop) { $('veil').style.setProperty('--t',top); $('cap').style.opacity = wide ? 0 : 1-sm(24,120,S.top); lastTop = top; }
-  { const ia = scn.indexOf(S.A); secs.forEach((e,i) => { const v = i === ia ? 1-sm(.02,.30,S.u) : i === ia+1 ? sm(.45,.90,S.u) : 1, r = Math.round(v*50)/50; if (dim[i] !== r) { e.style.opacity = r; dim[i] = r; } }); } const gv = body.classList.contains('away') ? 0 : +(1-S.grid).toFixed(2); if (gv !== lastVeil) { $('veil').style.opacity = gv; lastVeil = gv; }
+  S = read(ys); drive(S); S.mode = mix(mem.stp||0,mem.mode||0,Math.min(1,S.embers+S.globe)); fade('mode',mode === 1); fade('stp',step >= 1); const tw = fade('plan',plan === 1); if (S.A.id === 'plans' && S.t < .5 || S.id === 'plans') S.iq = tw; const top = Math.round(S.top)+'px'; if (top !== lastTop) { $('veil').style.setProperty('--t',top); $('cap').style.opacity = wide ? 0 : 1-sm(24,120,S.top); lastTop = top; }
+  { const ia = scn.indexOf(S.A); secs.forEach((e,i) => { const v = i === ia ? 1-sm(.02,.30,S.u) : i === ia+1 ? off[i].me ? 1 : sm(.45,.90,S.u) : 1, r = Math.round(v*50)/50; if (dim[i] !== r) { e.style.opacity = r; dim[i] = r; } }); } const gv = body.classList.contains('away') ? 0 : +(1-S.grid).toFixed(2); if (gv !== lastVeil) { $('veil').style.opacity = gv; lastVeil = gv; }
   eyeT += ((eyeK && !leaving?1:0)-eyeT)*kf(260); if (leaving && eyeT < .015) { eyeK = null; leaving = false; eyeT = 0; }
   if (free) S = {...S,...ZERO,id:'free',m:freeM,t:0,q:0,top:vh-150,frame:vh-150};
   S.mm = eyeK ? mix(S.m,Math.max(eyeK === 'lick' ? 6 : eyeOf(eyeK).m+2.5,S.m),sm(0,1,eyeT)) : S.m;
-  const where = C.sect[S.i].at, ck = free || eyeK ? hm(S.mm) : where ? hm(S.m)+'|'+where : ''; if (ck !== lastClock) { const c = $('clock'); if (ck) { const [a,b] = ck.split('|'); c.firstElementChild.textContent = a; c.lastElementChild.textContent = b||''; c.lastElementChild.hidden = !b; } c.classList.toggle('on',!!ck); $('name').classList.toggle('on',!ck); lastClock = ck; }
-  if (!W || S.top < 2 && !eyeK && !free) return;
-  let c = free ? orbit({c:W.at(-121.6070,37.3540),r:1.35*orb.z,az:orb.az,el:orb.el},vh-120) : view(S), [ox,oy] = free ? [0,.08] : shift(S.frame); const e = sm(0,1,eyeT); if (eyeK) { c = blend(c,through(eyeK),eyeT); ox = mix(ox,0,e); oy = mix(oy,0,e); }
+  const sc = C.sect[S.i], where = sc.at, tc = sc.clock, season = calm ? .62 : (now*.045+.5)%1, month = Math.floor(season*12), ck = free || eyeK ? hm(S.mm) : tc ? (typeof tc[0] === 'function' ? tc[0](Math.max(1,Math.round(S.mins)),month) : tc[0])+'|'+tc[1] : where ? hm(S.m)+'|'+where : ''; if (ck !== lastClock) { const c = $('clock'); if (ck) { const [a,b] = ck.split('|'); c.children[0].textContent = a; c.children[1].textContent = b||''; c.children[1].hidden = !b; } c.classList.toggle('on',!!ck); $('name').classList.toggle('on',!ck); lastClock = ck; } const inApp = !!S.cover; if (inApp !== lastApp) { body.classList.toggle('inapp',inApp); lastApp = inApp; }
+  live(S); if (!W || (S.top < 2 || S.blind) && !eyeK && !free) return;
+  let c = free ? orbit({c:W.at(-121.6070,37.3540),r:1.35*orb.z,az:orb.az,el:orb.el},open(vh-120)) : view(S), [ox,oy] = free ? [0,.08] : shift(S.R); const e = sm(0,1,eyeT); if (eyeK) { c = blend(c,through(eyeK),eyeT); ox = mix(ox,0,e); oy = mix(oy,0,e); }
   const inEye = !free && (S.A.eye || S.B.eye && S.t > .5) || e > .5; if (!inEye) c.eye[1] = Math.max(c.eye[1],W.ground(c.eye[0],c.eye[2])+.05);
-  K = W.camera({...c,asp:vw/vh,ox,oy}); const lines = [], red = T.red;
-  D.st.forEach((s,i) => { const g = mem['r'+i] = calm ? +(S.routes > .5 && i <= dose) : (mem['r'+i]||0)+(((S.routes > .5 && i <= dose)?1:0)-(mem['r'+i]||0))*kf(260); if (g > .01) lines.push({L:routeL[i],c:red,w:3.4,a:Math.min(1,g*3)*S.routes,r:[-1,routeL[i].len*g]}); });
+  K = W.camera({...c,asp:vw/vh,ox,oy}); const lines = [], red = T.red, rad = free || eyeK ? 0 : S.rad||0, far = V ? sm(42,120,rad)*(1-sm(1500,3600,rad)) : 0, gw = V ? sm(800,2200,rad) : 0, sent = S.id === 'net' && step === 4 ? sm(.05,.8,mem.k4||0) : 0;
+  D.st.forEach((s,i) => { const g = mem['r'+i] = calm ? +(S.routes > .5 && i <= dose) : (mem['r'+i]||0)+(((S.routes > .5 && i <= dose)?1:0)-(mem['r'+i]||0))*kf(260); if (g > .01) lines.push({L:routeL[i],c:red,w:3.4,a:Math.min(1,g*3)*S.routes,r:[-1,routeL[i].len*g]}); if (sent > .01) lines.push({L:routeL[i],c:red,w:3.4,a:Math.min(1,sent*3),r:[-1,routeL[i].len*sent]}); });
   if (S.walk > .02) lines.push({L:walkL,c:T.dark?[.95,.96,.97]:[1,1,1],w:3,a:S.walk*.95,dash:[.022,.55,0]});
   const near1 = Math.max(e,free ? 0 : (S.A.eye ? 1-S.t : 0)+(S.B.eye ? S.t : 0));
-  const st = {see:S.see,a:S.a,b:S.b,wa:S.wa*(1-e),wb:mix(S.wb,1,0),m:S.iso > .5 && S.id === 'cmp' ? 0 : S.mm,ink:S.ink*(1-e),iso:[S.i1,S.i2,S.iq,S.iso*(1-e)],fogk:inEye ? .035 : Math.min(.034,.30/(K.d+6)),haze:mix3(T.haze,T.eyeHaze,near1),sky:mix3(T.sky,T.eyeSky,near1),dark:T.dark,cssH:vh,lines,low:inEye,smoke:1,roadW:S.ink > .5 ? 2 : 2.4,ghost:S.ghost}; if (eyeK) st.see = Math.max(st.see,e);
+  const st = {see:S.see,a:S.a,b:S.b,wa:S.wa*(1-e),wb:mix(S.wb,1,0),m:S.mm,wide:S.wide,mode:S.mode,mins:S.mins,you:S.you,yw:week(S),stw:far,gw,embers:S.embers,hot:T.hot,season,ink:S.ink*(1-e),iso:[S.i1,S.i2,S.iq,S.iso*(1-e)],fogk:inEye ? .035 : Math.min(.034,.30/(K.d+6)),haze:mix3(T.haze,T.eyeHaze,near1),sky:mix3(T.sky,T.eyeSky,near1),dark:T.dark,cssH:vh,lines,low:inEye,smoke:1,roadW:S.ink > .5 ? 2 : 2.4,ghost:S.ghost}; if (eyeK) st.see = Math.max(st.see,e);
+  if (gw > .001) { const p = PLACES[C.sect[at_('planet')].place[place][0]], k = S.globe*S.globe, on = S.id === 'planet' && S.t < .5; if (!calm && on && !grab) drag += dt*.0035; const tl2 = p ? p[0] : W.lon0+26, la = p ? p[1] : 12; if (p) drag *= 1-kf(500); turnLon += ((((tl2+drag-W.lon0-turnLon)%360)+540)%360-180)*kf(520); turnLat += (la-W.lat0-turnLat)*kf(520); Qn = st.Q = V.frame(W.lon0+turnLon*k,W.lat0+turnLat*k); V.sats(now*1.5,S.mode); }
   const gr = S.grid*(1-e); if (gr < .995) W.draw(K,st,now,gcv.width,gcv.height);
-  if (gr > .01) { W.hang(0,0,vw,vh,vw,vh,{c:T.haze,a:gr < .995 ? sm(0,.8,gr) : 1}); const px = dpr*scale; VIEWS.forEach((k,i) => { const b = paneBox(i,S.frame), w = Math.round(b[2]*px), h = Math.round(Math.max(40,off[1].open-head-40)/2*px), ph = wide ? Math.round(b[3]*px) : h; if (!panes[i]) panes[i] = W.pane(w,ph); });
-    const n = panes.some(p => !p.done) ? 4 : 1; for (let j=0;j<n;j++) { const i = turnOf = (turnOf+1)%4, p = panes[i]; p.paint(W.camera({...paneCam(VIEWS[i],now),asp:p.W/p.H}),{...ZERO,see:1,m:0,fogk:VIEWS[i] === 'plane' ? .03 : .035,haze:T.dayHaze,sky:T.daySky,dark:0,cssH:p.H/px,low:1,wood:1,deck:VIEWS[i] === 'car',roadW:2},now); p.done = 1; }
+  if (gr > .01) { W.hang(0,0,vw,vh,vw,vh,{c:T.haze,a:gr < .995 ? sm(0,.8,gr) : 1}); const px = dpr*scale; VIEWS.forEach((k,i) => { const b = paneBox(i,S.frame), w = Math.round(b[2]*px), h = Math.round(Math.max(40,(off[1].open-head-24-16*(ROWS-1))/ROWS)*px), ph = wide ? Math.round(b[3]*px) : h; if (!panes[i]) panes[i] = W.pane(w,ph); });
+    const n = panes.some(p => !p.done) ? VIEWS.length : 1; for (let j=0;j<n;j++) { const i = turnOf = (turnOf+1)%VIEWS.length, p = panes[i]; p.paint(W.camera({...paneCam(VIEWS[i],now),asp:p.W/p.H}),{...ZERO,see:1,m:0,fogk:VIEWS[i] === 'sat' ? .0012 : VIEWS[i] === 'plane' ? .03 : .035,haze:T.dayHaze,sky:T.daySky,dark:0,cssH:p.H/px,low:1,wood:1,deck:VIEWS[i] === 'car',roadW:2},now); p.done = 1; }
     panes.forEach((p,i) => { const b = paneBox(i,S.frame); W.hang(b[0],b[1],b[2],wide ? b[3] : p.H/px,vw,vh,{t:p.t,a:sm(.35,1,gr),rad:16}); }); }
   overlay(S,now);
   if (!window.__still) { slow = slow*.95+(ts-moved > 1500 ? dt/2 : dt)*.05; if (slow > 30 && scale > .55 && ts-t0 > 4000) { scale *= .85; slow = 16; size(); } }          // older phones: fewer pixels, same story
 }
-// scrolling also moves the two controls, until a finger does
+// where the globe turns to
+const PLACES = {ca:[-119.5,37],pt:[-8,39.6],am:[-58,-6],af:[24,-12],au:[134,-25],si:[100,58]};
+const ywv = new Float32Array(8); let lastNow = 0;
+const week = S => { const only = S.id === 'note'; for (let i=0;i<8;i++) { const g = only ? i === 6 : shown(i); ywv[i] = calm ? +g : ywv[i]+((g?1:0)-ywv[i])*k60*.7; } return ywv; };
+// numbers that follow the scroll: the two engines on the curve, and how many fires are in sight by now
+function live(S) {
+  if (S.id === 'cmp') { const t = Math.round(S.m/SPAN*400)/4; if (t !== lastPlay) { const e = story.querySelector('.race'); e.style.setProperty('--t',t+'%'); e.classList.toggle('a',S.m >= D.arr); e.classList.toggle('b',S.m >= D.late); lastPlay = t; } }
+  if (S.id === 'state') { const a = C.sect[S.i].bars.map(x => Math.round(along(x[1],cl(S.mins,0,29)))), k = a.join(); if (k !== lastBars) { [...story.querySelectorAll('.live>div')].forEach((e,i) => { e.children[1].textContent = a[i]; e.children[2].style.width = a[i]+'%'; }); lastBars = k; } }
+}
+// scrolling also moves the controls, until a finger does
 function drive(S) {
-  const here = S.id; if (held && held !== here) held = ''; if (held === here) return;
+  const here = S.id; if (held && held !== here) held = ''; if (here !== 'planet') grab = false; if (held === here) return;
   if (here === 'center') { const n = S.q < .24 ? 1 : S.q < .6 ? 2 : 3; if (n !== stepN) { stepN = n; [...story.querySelector('.center .rows').children].forEach((e,i) => e.classList.toggle('off',i >= n)); } }
-  if (here === 'team') pick('dose',Math.min(4,Math.floor(cl((S.q-.06)/.8)*4.99)),false); if (here === 'plans') pick('plan',S.q > .5 ? 1 : 0,false);
+  if (here === 'team') pick('dose',Math.min(4,Math.floor(cl((S.q-.06)/.8)*4.99)),false); if (here === 'plans') pick('plan',S.q > .5 ? 1 : 0,false); if (here === 'net') pick('step',Math.min(4,Math.floor(cl((S.q-.04)/.9)*4.99)),false); if (here === 'state') pick('mode',S.q > .46 ? 1 : 0,false); if (here === 'planet') pick('mode',S.q > .22 ? 1 : 0,false);
 }
 function pick(w,i,hand) {
-  if (hand) held = w === 'dose' ? 'team' : 'plans'; if ((w === 'dose' ? dose : plan) === i) return; if (w === 'dose') dose = i; else plan = i;
-  const s = story.querySelector(`[data-seg=${w}]`), p = story.querySelector(`[data-swap=${w}]`); if (!s) return; s.style.setProperty('--k',i); [...s.children].forEach((b,j) => b.setAttribute('aria-checked',j===i)); [...p.children].forEach((b,j) => b.classList.toggle('on',j===i));
+  if (hand) held = S.id; const was = {dose,plan,step,mode,place}[w]; if (was === i) return; if (w === 'dose') dose = i; else if (w === 'plan') plan = i; else if (w === 'step') step = i; else if (w === 'mode') mode = i; else { place = i; drag = 0; grab = false; if (i && !mode) pick('mode',1,false); }
+  for (const e of story.querySelectorAll(`[data-seg=${w}]`)) { e.style.setProperty('--k',i); [...e.children].forEach((b,j) => b.setAttribute('aria-checked',j===i)); if (w === 'place') e.scrollTo({left:e.children[i].offsetLeft-e.offsetWidth/2+e.children[i].offsetWidth/2,behavior:calm?'auto':'smooth'}); }
+  const p = story.querySelector(`[data-swap=${w}]`); if (p) [...p.children].forEach((b,j) => b.classList.toggle('on',j===i));
 }
 function decide(i) { choice = choice === i ? -1 : i; const s = C.sect.find(x => x.id === 'alarm'), b = story.querySelectorAll('[data-choice]'); b.forEach((x,j) => { x.classList.toggle('gone',choice >= 0 && choice !== j); x.innerHTML = choice === j ? CHECK+[s.no,s.yes][j][1] : [s.no,s.yes][j][0]; }); [...story.querySelector('[data-swap=ask]').children].forEach((p,j) => p.classList.toggle('on',j === choice+1)); }
+// the corner opens into a list of places to go
+function menu(v) { const n = $('nav'); if (n.hidden === !v) return; n.hidden = !v; $('here').setAttribute('aria-expanded',v); if (v) { let k = 0; C.nav.forEach(([id],i) => { if (at_(id) <= S.i) k = i; }); [...n.querySelectorAll('li button')].forEach((b,i) => i === k ? b.setAttribute('aria-current','true') : b.removeAttribute('aria-current')); if (keys) n.querySelector('button').focus({preventScroll:true}); } else if (keys) $('here').focus({preventScroll:true}); }
 function look(k) { if (!W) return; eyeK = k; leaving = false; const t = C.eye(k,eyeOf(k)), e = $('eye'); e.querySelector('b').textContent = t[0]; e.querySelector('p span').textContent = t[1]; body.classList.add('away'); $('free').hidden = true; e.hidden = false; if (keys) e.querySelector('.x').focus({preventScroll:true}); }
 function unlook() { leaving = true; $('eye').hidden = true; if (free) $('free').hidden = false; else { body.classList.remove('away'); story.focus({preventScroll:true}); } }
 function roam(v) { if (v && !W) return; free = v; body.classList.toggle('away',v); $('free').hidden = !v; if (v) { orb = {az:.1,el:.8,z:1}; $('free').querySelector('input').value = freeM; } else story.focus({preventScroll:true}); }
 
 // what really leaves the car: the smoke, cut out of its own picture
-function crop() { const c = $('crop'); if (!c || !W) return; const p = W.pane(192,192), ig = W.IG, K2 = W.camera({eye:seat('car'),tar:[ig[0],ig[1]+W.top(1)*.62,ig[2]],fov:.052,asp:1,near:.02}); p.paint(K2,{...ZERO,see:1,m:1.05,fogk:.02,haze:T.dayHaze,sky:T.daySky,dark:0,low:1,wood:1,cssH:192},6.5); c.getContext('2d').putImageData(p.read(),0,0); p.free(); }
+function crop() { const c = $('crop'), c2 = $('crop2'); if (!c || !W) return; const p = W.pane(192,192), ig = W.IG, K2 = W.camera({eye:seat('car'),tar:[ig[0],ig[1]+W.top(1)*.62,ig[2]],fov:.052,asp:1,near:.02}); p.paint(K2,{...ZERO,see:1,m:1.05,fogk:.02,haze:T.dayHaze,sky:T.daySky,dark:0,low:1,wood:1,cssH:192},6.5); const o = p.read(); for (const x of [c,c2]) if (x) x.getContext('2d').putImageData(o,0,0); p.free(); }
 
 // ---------------------------------------------------------------- hands
 addEventListener('keydown',() => { keys = true; },true); addEventListener('pointerdown',() => { keys = false; },true);
-document.addEventListener('click',e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.go) go(+d.go); else if (d.eye) look(d.eye); else if (d.choice) decide(+d.choice); else if ('free' in d) roam(true); else if (b.parentNode.dataset.seg) pick(b.parentNode.dataset.seg,+d.i,true); else if (b.classList.contains('x')) b.parentNode.id === 'eye' ? unlook() : roam(false); });
-addEventListener('keydown',e => { if (e.key === 'Escape') { if (eyeK) unlook(); else if (free) roam(false); } const r = e.target.closest && e.target.closest('.seg'); if (r && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); const n = r.children.length, i = ((r.dataset.seg === 'dose' ? dose : plan)+(e.key === 'ArrowRight'?1:n-1))%n; pick(r.dataset.seg,i,true); r.children[i].focus(); } });
+document.addEventListener('click',e => { const b = e.target.closest('button'), n = $('nav'); if (b && b.id === 'here') return menu(n.hidden); if (!n.hidden && (!n.contains(e.target) || b)) { menu(false); if (!b || b.classList.contains('x')) return; } if (!b) return; const d = b.dataset; if (d.go) go(d.go); else if (d.own) { own[d.own] = !own[d.own]; mine(); } else if (d.day) { day = day === +d.day ? -1 : +d.day; mine(); } else if (d.eye) look(d.eye); else if (d.choice) decide(+d.choice); else if ('free' in d) roam(true); else if (b.parentNode.dataset.seg) pick(b.parentNode.dataset.seg,+d.i,true); else if (b.classList.contains('x')) b.parentNode.id === 'eye' ? unlook() : roam(false); });
+addEventListener('keydown',e => { if (e.key === 'Escape') { if (!$('nav').hidden) menu(false); else if (eyeK) unlook(); else if (free) roam(false); } const r = e.target.closest && e.target.closest('[data-seg]'); if (r && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); const n = r.children.length, i = ({dose,plan,step,mode,place}[r.dataset.seg]+(e.key === 'ArrowRight'?1:n-1))%n; pick(r.dataset.seg,i,true); r.children[i].focus(); } });
 $('free').querySelector('input').oninput = e => { freeM = +e.target.value; };
 const keep = f => { dim = []; const i = S ? S.A ? scn.indexOf(S.A) : 0 : 0, o = off[i], r = o ? (story.scrollTop-o.top)/o.h : 0; f(); measure(); story.scrollTop = ys = off[i].top+r*off[i].h; lastClock = null; lastTop = ''; };
 $('lang').onclick = () => { L = L === 'pt' ? 'en' : 'pt'; try { localStorage.setItem('lookout-lang',L); } catch(e) { } C = COPY(L); keep(page); for (const k in mem) if (k[0] === '@') delete mem[k]; if (eyeK) { const t = C.eye(eyeK,eyeOf(eyeK)); $('eye').querySelector('b').textContent = t[0]; $('eye').querySelector('p span').textContent = t[1]; } };
 addEventListener('resize',() => keep(size)); if (document.fonts) document.fonts.ready.then(measure);
+let px0 = null; story.addEventListener('pointerdown',e => { px0 = S && S.id === 'planet' && !e.target.closest('button,.chips') ? e.clientX : null; }); story.addEventListener('pointermove',e => { if (px0 == null || !(e.buttons || e.pointerType === 'touch')) return; drag -= (e.clientX-px0)*.35; px0 = e.clientX; grab = true; }); for (const n of ['pointerup','pointercancel']) story.addEventListener(n,() => { px0 = null; });
 const pts = new Map(); let pin = 0;
 gcv.addEventListener('pointerdown',e => { if (!free || eyeK) return; pts.set(e.pointerId,[e.clientX,e.clientY]); gcv.setPointerCapture(e.pointerId); pin = 0; });
 gcv.addEventListener('pointermove',e => { const a = pts.get(e.pointerId); if (!a) return; if (pts.size === 1) { orb.az -= (e.clientX-a[0])*.006; orb.el = cl(orb.el+(e.clientY-a[1])*.005,.15,1.45); } pts.set(e.pointerId,[e.clientX,e.clientY]); if (pts.size === 2) { const [p,q] = [...pts.values()], d = Math.hypot(p[0]-q[0],p[1]-q[1]); if (pin) orb.z = cl(orb.z*pin/d,.35,5); pin = d; } });
@@ -241,6 +327,6 @@ gcv.addEventListener('webglcontextlost',e => { e.preventDefault(); save(); }); g
 
 // ---------------------------------------------------------------- start: the words first, the land as soon as it arrives
 page(); size(); measure(); try { const [i,r] = JSON.parse(sessionStorage.getItem('lookout-at'))||[0,0]; if (off[i]) story.scrollTop = ys = off[i].top+r*off[i].h; } catch(e) { } requestAnimationFrame(frame); story.focus({preventScroll:true});
-const g = document.createElement('script'); g.src = 'ground.js'; g.onload = async () => { const w = await World(gcv); if (!w) { const p = document.createElement('p'); p.className = 'gap small'; p.textContent = C.flat; secs[0].querySelector('p').after(p); measure(); window.__ready = -1; return; } engL = w.line(D.eng,2); routeL = D.st.map(s => w.line(s.r,4)); walkL = w.line(D.walk.path,3); W = w; W.size(); root.classList.add('ready'); crop(); window.__ready = 1; }; body.append(g);
-window.__L = {go,look,unlook,roam,pick,decide,get S() { return S; },get off() { return off; },set scale(v) { scale = v; size(); },story};
+const g = document.createElement('script'); g.src = 'ground.js'; g.onload = async () => { const w = await World(gcv); if (!w) { const p = document.createElement('p'); p.className = 'gap small'; p.textContent = C.flat; secs[0].querySelector('p').after(p); measure(); window.__ready = -1; return; } engL = w.line(D.eng,2); routeL = D.st.map(s => w.line(s.r,4)); walkL = w.line(D.walk.path,3); W = w; W.size(); root.classList.add('ready'); crop(); window.__ready = 1; const g3 = document.createElement('script'); g3.src = 'earth.js'; g3.onload = async () => { V = await Wide(W); mine(); window.__ready = 2; }; body.append(g3); }; body.append(g);
+window.__L = {go,at:at_,look,unlook,roam,pick,decide,get S() { return S; },get off() { return off; },set scale(v) { scale = v; size(); },story};
 })();

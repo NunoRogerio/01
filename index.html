@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lookout</title>
-<meta name="claude:search" content="Interactive wildfire story told by scrolling over real 3D terrain behind Mount Hamilton, California. Shows Lookout, a feature hidden inside phone, car, drone and plane cameras that spots smoke, the data center that turns detections into one alarm, the CAL FIRE dispatch center that approves it, and what firefighters get: stations, crew size, evacuation and backup plans. English and Portuguese. Golden hills, a scrollytelling explainer.">
-<meta name="description" content="One wildfire, told from every camera that could have seen it.">
+<meta name="claude:search" content="Interactive wildfire story told by scrolling, from a real hillside in California out to the whole planet. Lookout links the cameras in phones, cars, drones, planes and satellites: smoke goes to a data center, CAL FIRE approves the alarm, stations are sent. Compares today’s official cameras with Lookout: response time, coverage of California against 9,563 real fires of 2026, a globe of real fires. Includes the driver’s app with his own statistics. English and Portuguese.">
+<meta name="description" content="One wildfire, told from every camera that could have seen it, and the network that links them.">
 <meta name="theme-color" content="#DDE4E9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151B21" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,11 +16,12 @@
 <canvas id="ov" aria-hidden="true"></canvas>
 <div id="veil" aria-hidden="true"></div>
 <header id="top">
-  <div><div id="name" class="glass on">Lookout</div><div id="clock" class="glass"><b></b><span></span></div></div>
+  <button id="here" type="button" aria-expanded="false" aria-controls="nav"><span id="name" class="glass on">Lookout<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5l4 4 4-4"/></svg></span><span id="clock" class="glass"><b></b><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5l4 4 4-4"/></svg></span></button>
   <button id="lang" class="round glass" type="button"></button>
 </header>
 <main id="story" tabindex="0"></main>
 <div id="cap" aria-hidden="true"></div>
+<nav id="nav" class="glass" hidden><ul></ul><button class="round x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></nav>
 <section id="eye" class="bar" hidden>
   <p class="glass"><b></b><span></span></p>
   <button class="round glass x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -33,6 +34,7 @@
 <script src="facts.js"></script>
 <script src="copy.js"></script>
 <script src="world.js"></script>
+<script src="wide.js"></script>
 <script src="story.js"></script>
 </body>
 </html>

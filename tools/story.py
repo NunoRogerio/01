@@ -23,12 +23,13 @@ for k,o,up,alt,err in EYES:
     ev=np.linalg.eigvalsh(info);ax=[2/math.sqrt(x) if x>1e-9 else None for x in ev]
     brg=(math.degrees(math.atan2((IG[0]-o[0])*LON,(IG[1]-o[1])*LAT))+360)%360
     out.append(dict(k=k,lon=round(o[0],5),lat=round(o[1],5),z=round(zz),need=round(h),D=round(D),m=round(m,2),err=err,brg=round(brg),within=round(ax[0]) if ax[0] and ax[0]<5000 else None));print(out[-1])
-hl,Dl=one(LICK,val(g,*LICK)+18,IG);ml=first(hl,Dl);print('mountain camera needs',round(hl),'m, sees at',round(ml,1))
+hl,Dl=one(LICK,val(g,*LICK)+18,IG);ml=first(hl,Dl);print('the camera on Mount Hamilton needs',round(hl),'m, sees at',round(ml,1))
+OFF=json.load(open(w('cams_ig.json')));o1=OFF[0];print('first official camera',o1[3],'from',o1[2],'km at',round(o1[0],1))     # every public camera within 70 km, from cams.py
 # ---- the alarm, and who goes
 DEC=6.;OUT=1.
 kc=float(L[p.index(EYES[0][1])]);ks=float(L[np.argmin([dd(q,(-121.66915,37.32257)) for q in p])]);drive=(kc-ks)/40*60
-arr=DEC+OUT+drive;late=ml+.6+OUT+drive
-print('road km',round(kc-ks,1),'drive',round(drive,1),'arrives',round(arr,1),'acres',round(ac(T,arr),1),'| camera alone',round(late,1),round(ac(T,late),1))
+arr=DEC+OUT+drive;lateA=o1[0]+.6;late=lateA+OUT+drive     # today: the first official camera, then the same road
+print('road km',round(kc-ks,1),'drive',round(drive,1),'arrives',round(arr,1),'acres',round(ac(T,arr),1),'| official cameras',round(late,1),round(ac(T,late),1))
 ST=pickle.load(open(w('stations.pkl'),'rb'));base=next(s for s in ST if 'Smith Creek' in s[3]);fix=drive-base[0]   # same road, measured finer
 want=[('Cal Fire Smith Creek Fire Station 12','Smith Creek'),('Sweetwater - Station 25','Sweetwater'),('San Jose Fire Station 31','San José 31'),('San Jose Fire Station 21','San José 21'),('San Jose Fire Station 24','San José 24')]
 def simp(P,tol):
@@ -101,7 +102,11 @@ if not os.path.exists(w('need_all.npy')) or '--all' in os.sys.argv:
     m_=None
     for o,u,a in many: h,D=need(*o,up=u,alt=a,K=380);h=h+D*.01+10;m_=h if m_ is None else np.minimum(m_,h)
     np.save(w('need_all.npy'),m_)
-h,D=need(*LICK,up=18);lick=h+D*.01+10;allm=np.minimum(np.load(w('need_all.npy')),lick);np.save(w('need_lick.npy'),lick)
+h,D=need(*LICK,up=18);lick=h+D*.01+10
+import reach,region as rg
+q=rg.ground();z_=np.where(q['z']<-50,-9999,q['z']).astype(np.float32);ny,nx=z_.shape;la_=rg.centres(rg.B,z_.shape)[1];C_=np.array([(i,j,max(s[3] or 0,z_[int(j+.5),int(i+.5)]+10)) for s in reach.sites() if not s[0].startswith('Mt. Hamilton') for i,j in [((s[1]-rg.B[0])/(rg.B[1]-rg.B[0])*nx-.5,(rg.B[3]-s[2])/(rg.B[3]-rg.B[2])*ny-.5)] if 1<i<nx-2 and 1<j<ny-2])
+T_=reach.today((z_+1+12*q['tr']).astype(np.float32),z_,C_,1,(rg.B[1]-rg.B[0])/nx*111320*np.cos(np.radians(la_)),(rg.B[3]-rg.B[2])/ny*LAT,60.);lo_,la2=np.meshgrid(np.linspace(W,E,g.shape[1]),np.linspace(N,S,g.shape[0]));rest=nd.map_coordinates(T_,[(rg.B[3]-la2)/(rg.B[3]-rg.B[2])*ny-.5,(lo_-rg.B[0])/(rg.B[1]-rg.B[0])*nx-.5],order=1,mode='nearest')*RISE
+lick=np.minimum(lick,rest);allm=np.minimum(np.load(w('need_all.npy')),lick);np.save(w('need_lick.npy'),lick)      # every official camera, not only the one on the mountain
 cv=[[round(float((a<RISE*m).mean()*100),1) for m in range(31)] for a in(lick,allm)];print('within 3 min',cv[0][3],cv[1][3],'of',len(many)+1,'eyes')
 # ---- where the front is, seen from where it began: smoke and flames follow it
 TH=48;MM=np.arange(0,126,3);front=np.zeros((len(MM),TH),int);i0,j0=F.ij(*IG);rr=np.arange(0,420)
@@ -112,7 +117,7 @@ for a in range(TH):
 def tip(q,m,e,nn): k=max(find_contours(q,m),key=len);a=k[int(np.argmax(k[:,1]*e-k[:,0]*nn))];return ll(a)
 tips=dict(alarm=[tip(T0,arr,-.3,1),tip(T0,DEC+60,1,-.3)],wind=[tip(T0,60,0,1),tip(T0,120,1,-.2)],turn=[tip(T,60,1,-.5),tip(T,120,-1,-.45)],cmp=[tip(T,arr,.2,1),tip(T,late,-.6,-.8)])
 ints=lambda a:[round(float(x),1) for x in a]
-json.dump(dict(tips=tips,ig=IG,eyes=out,lick=dict(lon=LICK[0],lat=LICK[1],z=round(val(g,*LICK)+18),need=round(hl),D=round(Dl),m=round(ml,1)),
+json.dump(dict(tips=tips,ig=IG,eyes=out,first=dict(n=o1[3],m=round(o1[0],1),D=o1[2],lon=o1[6],lat=o1[7],need=o1[1],a=round(lateA,1)),lick=dict(lon=LICK[0],lat=LICK[1],z=round(val(g,*LICK)+18),need=round(hl),D=round(Dl),m=round(ml,1)),
  dec=DEC,arr=round(arr,1),late=round(late,1),shift=F.SHIFT,km=round(kc-ks,1),heli=round(heli,1),alma=ALMA,st=sts,
  ac=ints(ac(T,m) for m in range(0,126)),ac0=ints(ac(T0,m) for m in range(0,126)),edge=ints(edge(T0,m) for m in range(0,126)),rate=round(rate),engines=eng,grass=round(gr*100),slope=round(float(np.median(sl[mask])*100)),
  west=round(west,1),east=round(east,1),homes=[[b[0],b[1],round(a,1)] for b,a,_ in road],obs=[[b[0],b[1],round(a,1)] for b,a,_ in obs],
